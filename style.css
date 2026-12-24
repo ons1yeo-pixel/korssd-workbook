@@ -1,0 +1,142 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: auto;
+  max-width: 820px;
+  background: #f2f5f4;
+  color: #153440;
+  font:
+    16px/1.65 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+header {
+  background: #123747;
+  color: white;
+  padding: clamp(18px, 5vw, 40px);
+  font-size: 0.9rem;
+}
+strong,
+h2 span {
+  color: #5adebf;
+  letter-spacing: 0.05em;
+}
+h1 {
+  font-size: clamp(1.45rem, 5vw, 2rem);
+  margin: 0.4em 0;
+}
+h2,
+h3 {
+  margin: 0 0 0.6em;
+}
+h2 span,
+#rate,
+a {
+  color: #006955;
+}
+nav {
+  display: flex;
+  background: white;
+}
+button,
+select,
+textarea,
+input {
+  font: inherit;
+  max-width: 100%;
+  min-height: 46px;
+  border: 1px solid #a4babb;
+  border-radius: 10px;
+  padding: 9px;
+}
+button,
+summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+button {
+  background: #e6f4f0;
+  color: #115343;
+  border: none;
+  margin: 4px 0;
+  padding-inline: 14px;
+}
+button:hover {
+  background: #c9ebe2;
+}
+nav button {
+  margin: 0;
+  flex: 1;
+  border-radius: 0;
+  background: white;
+}
+[aria-pressed="true"],
+#submit,
+#save,
+#apply {
+  background: #006955;
+  color: white;
+}
+main {
+  padding: 0 clamp(10px, 3vw, 24px) 60px;
+}
+section,
+details {
+  padding: clamp(16px, 4vw, 30px);
+  border-radius: 18px;
+  background: white;
+  margin: 16px 0;
+  border: 1px solid #dae5e2;
+}
+#status {
+  position: sticky;
+  top: 0;
+  background: #d8f5ea;
+  padding: 10px 16px;
+  color: #045340;
+  font-size: 0.92rem;
+}
+#status.error {
+  background: #ffe2da;
+  color: #892000;
+}
+textarea,
+progress {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  accent-color: #007660;
+}
+textarea {
+  min-height: 110px;
+  resize: vertical;
+  color: inherit;
+}
+input[type="checkbox"] {
+  width: 22px;
+  vertical-align: middle;
+  accent-color: #006955;
+}
+label {
+  display: inline-block;
+  margin-right: 8px;
+}
+label:has(textarea) {
+  display: block;
+  margin: 0;
+}
+canvas {
+  width: min(100%, 300px);
+  image-rendering: pixelated;
+}
+summary {
+  padding: 10px 0;
+}
+label {
+  max-width: 100%;
+}
+select {
+  min-width: 0;
+}
