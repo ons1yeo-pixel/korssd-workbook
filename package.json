@@ -1,0 +1,13 @@
+{
+  "name": "korssd-workbook",
+  "version": "1.7.0",
+  "private": true,
+  "scripts": {
+    "test": "node test.cjs"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0",
+    "playwright": "1.62.1"
+  }
+}
