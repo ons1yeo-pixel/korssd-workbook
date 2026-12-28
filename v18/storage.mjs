@@ -16,6 +16,10 @@ export function validateRecord(r){
   const available=new Set(r.project.lessons.flatMap(l=>(Array.isArray(l.extra_questions)?l.extra_questions:[]).map(q=>l.id+':'+q.id)));
   if(!plain(r.answers)||Object.keys(r.answers).length>300||Object.entries(r.answers).some(([k,v])=>!available.has(k)||!str(v)||v.length>5000))throw Error('잘못된 심화 학습 기록');
  }
+ if(r.quiz_answers!==undefined){
+  const available=new Map(r.project.lessons.flatMap(l=>(Array.isArray(l.learning?.quiz)?l.learning.quiz:[]).map(q=>[l.id+':'+q.id,q.options?.length])));
+  if(!plain(r.quiz_answers)||Object.keys(r.quiz_answers).length>300||Object.entries(r.quiz_answers).some(([k,v])=>!available.has(k)||!Number.isInteger(v)||v<0||v>=available.get(k)))throw Error('잘못된 퀴즈 기록');
+ }
  for(const [k,v] of Object.entries(r.rows))if(!/^(local|demo([0-9]|1[0-9]|2[0-8]))$/.test(k)||!plain(v)||![1,2,3].includes(v.team)||![1,2,3,4,5].includes(v.score)||(v.outcomes!==undefined&&!metrics(v.outcomes)))throw Error('잘못된 응답 기록');
  if(![r.saved,r.answered].every(x=>x===undefined||int(x)))throw Error('잘못된 저장 시각');
  if(r.sync!==undefined){
