@@ -105,7 +105,7 @@ class Handler(SimpleHTTPRequestHandler):
     folder=project_dir(matched.group(1));name=matched.group(2) or 'index.html'
     return self.raw_reply(200,(folder/name).read_bytes(),'text/html; charset=utf-8' if name.endswith('html') else 'application/json; charset=utf-8')
    except (ValueError,OSError):return self.reply(404,{'error':'project'})
-  if path in ('/','/index.html','/v1.6.html','/app.js','/style.css','/qrcode.js','/v18/','/v18/index.html','/v18/admin.html','/v18/storage.mjs','/v18/archive.mjs','/v18/app.mjs','/v18/creator.html','/v18/creator.css','/v18/creator.mjs','/v18/auth-ui.mjs','/v18/admin.mjs'):
+  if path in ('/','/index.html','/v1.6.html','/app.js','/style.css','/qrcode.js','/v18/','/v18/index.html','/v18/admin.html','/v18/storage.mjs','/v18/archive.mjs','/v18/app.mjs','/v18/creator.html','/v18/creator.css','/v18/creator.mjs','/v18/auth-ui.mjs','/v18/admin.mjs','/v18/sw.js','/v18/offline.html','/v18/offline-client.mjs'):
    return super().do_GET()
   return self.reply(404,{'error':'not found'})
  def do_HEAD(self):

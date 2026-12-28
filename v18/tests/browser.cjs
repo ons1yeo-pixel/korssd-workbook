@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn}=require('node:child_process');
+const playwright=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'../..'),temp=fs.mkdtempSync(path.join(os.tmpdir(),'korssd-test-')),port=process.env.TEST_PORT||'18781',base='http://127.0.0.1:'+port;
 fs.mkdirSync(path.join(root,"test-results"),{recursive:true});
 const proc=spawn(process.env.PYTHON||'python3',['v18/server.py'],{cwd:root,env:{...process.env,KORSSD_PORT:port,KORSSD_DB:path.join(temp,'test.sqlite'),KORSSD_ADMIN_TOKEN:'test-only',KORSSD_ENABLE_LEGACY_TEST_AUTH:'1'},stdio:'ignore'});
@@ -7,7 +7,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  let browser;
  try{
   for(let i=0;i<100;i++){try{if((await fetch(base+'/v18/api/mode')).ok)break}catch{};await pause(50)}
-  browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+  const engine=process.env.BROWSER||'chromium';browser=await playwright[engine].launch({executablePath:engine==='chromium'?process.env.CHROMIUM:undefined});
   const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
   const p=await context.newPage();p.setDefaultTimeout(10000);
   await p.goto(base+'/v1.6.html');await p.fill('#reflection','가상 V1.6 성찰');
@@ -34,7 +34,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   const c=await browser.newContext();const b=await c.newPage();await b.goto(base+'/v18/projects/germany/');await b.waitForSelector('#lessons textarea');await b.selectOption('#score','3');await b.click('#submit');await b.waitForFunction(()=>document.querySelector('#response').textContent.includes('서버 저장 성공'));
   await b.goto(base+'/v18/admin.html');await b.fill('#token','test-only');await b.click('#load');await b.waitForFunction(()=>document.querySelector('#result').textContent.includes('2/30'));
   const download=b.waitForEvent('download');await b.click('#csv');assert.match(fs.readFileSync(await(await download).path(),'utf8'),/2,30,4,2,0,0/);
-  console.log('PASS actual Chromium: V1.6/V1.7 migration, original preservation, repeat import, two-tab conflict, backup restore, reload, two-browser server summary, CSV, mobile width');
+  console.log('PASS actual '+engine+': V1.6/V1.7 migration, original preservation, repeat import, two-tab conflict, backup restore, reload, two-browser server summary, CSV, mobile width');
  }catch(e){console.error(e);process.exitCode=1;if(browser){for(const c of browser.contexts())for(const p of c.pages())await p.screenshot({path:path.join(root,'test-results',('failure-'+Math.random().toString(36).slice(2))+'.png'),fullPage:true}).catch(()=>{})}}
  finally{if(browser)await browser.close();proc.kill();fs.rmSync(temp,{recursive:true,force:true})}
 })();

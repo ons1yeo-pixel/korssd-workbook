@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn,spawnSync}=require('node:child_process');
+const playwright=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'korssd-secure-')),port='18785',base='http://127.0.0.1:'+port;
 const env={...process.env,KORSSD_PORT:port,KORSSD_DB:path.join(tmp,'survey.sqlite'),KORSSD_AUTH_DB:path.join(tmp,'auth.sqlite'),KORSSD_PROJECTS_DIR:path.join(tmp,'projects'),KORSSD_ENABLE_LEGACY_TEST_AUTH:'0'};
 const pw='synthetic-password-only';const python=process.env.PYTHON||'python3';
@@ -7,7 +7,7 @@ fs.mkdirSync(path.join(root,'test-results'),{recursive:true});const proc=spawn(p
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{let browser;try{
  for(let i=0;i<100;i++){try{if((await fetch(base+'/v18/api/mode')).ok)break}catch{};await pause(50)}
- browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+ const engine=process.env.BROWSER||'chromium';browser=await playwright[engine].launch({executablePath:engine==='chromium'?process.env.CHROMIUM:undefined});
  async function newPage(path){const c=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true}),p=await c.newPage();p.setDefaultTimeout(10000);await p.goto(base+path);return {c,p}}
  async function login(p,u){await p.waitForFunction(()=>document.querySelector('#auth-state').textContent.includes('로그인 필요'));await p.fill('#username',u);await p.fill('#password',pw);await p.click('#login');await p.waitForFunction(name=>document.querySelector('#auth-state').textContent.includes(name),u)}
  const {p:owner}=await newPage('/v18/admin.html');await owner.waitForFunction(()=>document.querySelector('#auth-state').textContent.includes('로그인 필요'));assert.equal(await owner.isDisabled('#load'),true);
@@ -40,6 +40,6 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  const u=await leader.innerText('#updated');await leader.clock.fastForward(31000);await leader.waitForFunction(old=>document.querySelector('#updated').textContent!==old,u);assert.match(await leader.innerText('#updated'),/30초마다 자동 갱신/);
  await leader.click('#logout');await leader.waitForFunction(()=>document.querySelector('#auth-state').textContent.includes('로그인 필요'));assert.equal(await leader.isDisabled('#csv'),true);
  assert.equal(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- console.log('PASS actual Chromium: account login/logout, role restrictions, scoped statistic access, 3 separate participant contexts, invite duplicate update, offline retry, credential-free backup, aggregate/CSV and 30s refresh');
+ console.log('PASS actual '+engine+': account login/logout, role restrictions, scoped statistic access, 3 separate participant contexts, invite duplicate update, offline retry, credential-free backup, aggregate/CSV and 30s refresh');
  }catch(e){console.error(e);process.exitCode=1;if(browser){for(const c of browser.contexts())for(const p of c.pages())await p.screenshot({path:path.join(root,'test-results','secure-failure-'+Math.random().toString(36).slice(2)+'.png'),fullPage:true}).catch(()=>{})}}
  finally{if(browser)await browser.close();proc.kill();fs.rmSync(tmp,{recursive:true,force:true})}})();
