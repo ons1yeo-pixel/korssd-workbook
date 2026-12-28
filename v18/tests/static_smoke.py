@@ -10,7 +10,7 @@ candidate=Path(sys.argv[1]).resolve()
 srv=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(candidate.parent)));t=Thread(target=srv.serve_forever,daemon=True);t.start()
 base=f'http://127.0.0.1:{srv.server_port}/{candidate.name}/'
 try:
- for s in ['','v18/','v18/creator.html','v18/sw.js','v18/offline-client.mjs','v18/app.mjs','v18/projects/germany/','v18/projects/germany/project.json','v18/projects/kansai-study-demo/','v18/projects/kansai-study-demo/project.json','v18/media/catalog.json','v18/media/bamboo.jpg']:
+ for s in ['','v18/','v18/creator.html','v18/sw.js','v18/offline-client.mjs','v18/app.mjs','v18/projects/germany/','v18/projects/germany/project.json','v18/projects/kansai-study-demo/','v18/projects/kansai-study-demo/project.json','v18/media/catalog.json','v18/media/bamboo.jpg','v18/rev8/app.mjs','v18/rev8/storage.mjs','v18/rev8/offline-client.mjs']:
   with urlopen(base+s,timeout=3) as r:assert r.status==200 and r.read()
  with urlopen(base+'v18/projects/germany/project.json') as r:assert json.load(r)['demo'] is True
  for s in ['v18/api/stats/germany','v18/server.py','v18/runtime/auth.sqlite']:

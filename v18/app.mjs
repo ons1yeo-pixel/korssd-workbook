@@ -71,6 +71,7 @@ p.lessons.forEach((l,i)=>{
  sec.append(q,a,check);(groups.get(l.day)||$('lessons')).append(sec)
 });
 progress();
+if($('workbook-load'))$('workbook-load').textContent='학습활동 '+p.lessons.length+'개'+(p.lessons.some(l=>l.photo)?' · 실제 방문지 사진 '+p.lessons.filter(l=>l.photo).length+'장':'')+' 불러오기 완료 · 위 바로가기에서 이동하세요';
 $('reflection').value=draft.reflection;$('reflection').oninput=e=>{draft.reflection=e.target.value;save()};$('save').onclick=()=>save('수동');
 if(draft.rows.local){$('score').value=draft.rows.local.score;$('team').value=draft.rows.local.team}
 $('invite-wrap').hidden=!secure;
@@ -139,4 +140,4 @@ if(draft.rows.local&&draft.answered)surveyLocal('기기 내 응답 저장 성공
 if(draft.sync?.pending)surveyState(draft.sync.pending.conflict?'서버 충돌 · 코드 재확인 필요':draft.sync.pending.needsInvite?'미전송 · 코드 재입력 필요':'동기화 대기 · 연결 복구 후 재시도');
 else if(draft.rows.local)surveyState(server&&draft.sync?.revision>0?'기기 기록상 이전 서버 저장 완료':'기기 내 응답 저장 성공 · 서버 미전송');
 else updateRetry();
-setInterval(sync,5000);sync();prepareOffline($('offline-state'));
+$('save').disabled=false;$('submit').disabled=false;setInterval(sync,5000);sync();prepareOffline($('offline-state'));
