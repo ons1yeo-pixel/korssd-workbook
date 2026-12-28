@@ -74,7 +74,7 @@ function svgNode(tag,attrs={},value){
 function drawRoute(d){
  const r=d.route,box=make('figure',undefined,'route-map');box.setAttribute('aria-label',r.title);
  box.append(make('h3','이동동선 지도'),make('p',r.title,'route-title'));
- const svg=svgNode('svg',{viewBox:'0 0 360 250',role:'img','aria-label':r.title+' · 북쪽이 위인 방문지 위치 개략도'});
+ const svg=svgNode('svg',{viewBox:'0 0 360 250',role:'group','aria-label':r.title+' · 북쪽이 위인 방문지 위치 개략도'});
  svg.append(svgNode('title',{},r.title),svgNode('desc',{},'방문지의 대략적인 상대 위치와 순서. 실제 길찾기나 축척을 표시하지 않습니다.'),svgNode('rect',{width:360,height:250,rx:12,fill:'#eff5f3'}));
  for(const x of [60,120,180,240,300])svg.append(svgNode('path',{d:'M '+x+' 0 V 250',stroke:'#d7e5e0','stroke-width':1,'stroke-dasharray':'2 5'}));
  for(const y of [50,100,150,200])svg.append(svgNode('path',{d:'M 0 '+y+' H 360',stroke:'#d7e5e0','stroke-width':1,'stroke-dasharray':'2 5'}));
@@ -87,12 +87,14 @@ function drawRoute(d){
   svg.append(svgNode('path',{d:'M '+ax+' '+ay+' L '+bx+' '+by,stroke:'#16746e','stroke-width':3,fill:'none','stroke-dasharray':'6 4','stroke-linecap':'round','marker-end':'url(#route-arrow-'+d.day+')'}))
  }
  for(const [i,point] of r.points.entries()){
-  const x=point.x,y=point.y,label=point.label;svg.append(svgNode('circle',{cx:x,cy:y,r:15,fill:'#153747',stroke:'#fff','stroke-width':2}),svgNode('text',{x,y:y+5,fill:'#fff','text-anchor':'middle','font-size':14,'font-weight':800},String(i+1)));
-  // Keep short labels within the chart and render full names in the accessible stop list.
-  const tx=Math.min(314,Math.max(46,x)),ty=y>190?y-21:y+29;
-  svg.append(svgNode('text',{x:tx,y:ty,fill:'#153747','text-anchor':'middle','font-size':13,'font-weight':800,stroke:'#eff5f3','stroke-width':3,'paint-order':'stroke fill'},label))
+  const x=point.x,y=point.y,label=point.label;
+  const node=point.unit?svgNode('a',{href:'#unit-'+point.unit,tabindex:0,class:'route-pin','aria-label':String(i+1)+'번 '+point.name+' 교육자료'}):svgNode('g');
+  node.append(svgNode('circle',{cx:x,cy:y,r:22,fill:'transparent'}),svgNode('circle',{cx:x,cy:y,r:15,fill:'#153747',stroke:'#fff','stroke-width':2,class:'route-dot'}),svgNode('text',{x,y:y+5,fill:'#fff','text-anchor':'middle','font-size':14,'font-weight':800},String(i+1)));
+  // Labels above northern markers and below others avoid covering incoming route arrowheads.
+  const tx=Math.min(314,Math.max(46,x)),ty=y>=47&&y<80?y-23:Math.min(239,y+29);
+  node.append(svgNode('text',{x:tx,y:ty,fill:'#153747','text-anchor':'middle','font-size':13,'font-weight':800,stroke:'#eff5f3','stroke-width':3,'paint-order':'stroke fill'},label));svg.append(node)
  }
- box.append(svg,make('figcaption','북쪽 ↑ · 방문 순서 개략도 · 축척 없음 · 점선은 실제 도로가 아님'));
+ box.append(svg,make('figcaption','북쪽 ↑ · 방문 순서 개략도 · 축척 없음 · 점선은 실제 도로가 아님'),make('p','지도 번호 또는 아래 방문지명을 눌러 관련 학습자료로 이동하세요.','map-tip'));
  const list=make('ol',undefined,'route-stops');
  for(const [i,point] of r.points.entries()){
   const li=make('li'),badge=make('span',String(i+1),'route-number'),detail=make('div');badge.setAttribute('aria-hidden','true');li.append(badge,detail);
@@ -133,7 +135,7 @@ function renderLearning(l){
  const ol=make('ol');for(const v of u.observations)ol.append(make('li',v));observe.append(ol);box.append(observe);return box
 }
 if(p.days&&$('overview')){
- $('overview').hidden=false;
+ $('overview').hidden=false;$('day-nav').hidden=false;
  const all=[{day:0,title:'출발 전 | 사전학습',focus:'여행 준비와 탐구 질문',safety:''},...p.days];
  for(const d of all){
   const group=make('div');group.id='day-'+d.day;const head=make('div',undefined,'day-head');head.append(make('h2',d.day===0?d.title:d.day+'일차 · '+d.title),make('p',d.focus));
@@ -177,6 +179,13 @@ p.lessons.forEach((l,i)=>{
  sec.append(check);(groups.get(l.day)||$('lessons')).append(sec)
 });
 progress();updateQuizSummaries();
+if(groups.size){
+ let frame=false;
+ const markDay=day=>{for(const a of $('day-nav').querySelectorAll('a'))a.setAttribute('aria-current',a.hash==='#day-'+day?'location':'false')};
+ const fromHash=()=>{const target=document.getElementById(location.hash.slice(1)),day=target?.closest('[id^=day-]');if(day)markDay(Number(day.id.slice(4)))};
+ const fromScroll=()=>{if(frame)return;frame=true;requestAnimationFrame(()=>{frame=false;let current=0;const threshold=$('day-nav').getBoundingClientRect().bottom+28;for(const [day,g] of groups)if(g.getBoundingClientRect().top<=threshold)current=day;markDay(current)})};
+ window.addEventListener('hashchange',fromHash);window.addEventListener('scroll',fromScroll,{passive:true});fromHash();
+}
 if(/^#(?:day-[0-9]+|unit-[a-z0-9-]+)$/.test(location.hash))requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
 $('reflection').value=draft.reflection;$('reflection').oninput=e=>{draft.reflection=e.target.value;save()};$('save').onclick=()=>save('수동');
 const outcomeLabels={learning:'교육 내용 이해',safety:'안전수칙 실천',cooperation:'협력과 배려',citizenship:'세계시민성 성장'};
@@ -253,9 +262,11 @@ $('backup').onclick=()=>downloadJSON('KORSSD-current-draft.json',{version:18,rev
 async function reconnect(){
  const m=await probeMode();server=m.server;secure=m.secure;known=m.known;online=m.online;modeLabel();$('invite-wrap').hidden=!secure;$('team').disabled=secure;updateRetry();sync()
 }
-window.addEventListener('online',reconnect);window.addEventListener('offline',()=>{online=false;modeLabel()});$('retry-sync').onclick=reconnect;
+window.addEventListener('online',()=>{reconnect();refreshOffline()});window.addEventListener('offline',()=>{online=false;modeLabel();refreshOffline()});$('retry-sync').onclick=reconnect;
 if(draft.rows.local&&draft.answered)surveyLocal('기기 내 응답 저장 성공 · '+dateText(draft.answered));
 if(draft.sync?.pending)surveyState(draft.sync.pending.conflict?'서버 충돌 · 코드 재확인 필요':draft.sync.pending.needsInvite?'미전송 · 코드 재입력 필요':'동기화 대기 · 연결 복구 후 재시도');
 else if(draft.rows.local)surveyState(server&&draft.sync?.revision>0?'기기 기록상 이전 서버 저장 완료':'기기 내 응답 저장 성공 · 서버 미전송');
 else updateRetry();
-setInterval(sync,5000);sync();prepareOffline($('offline-state'));
+let offlineCheck=null;
+function refreshOffline(){if(!offlineCheck)offlineCheck=prepareOffline($('offline-state')).finally(()=>{offlineCheck=null});return offlineCheck}
+setInterval(sync,5000);sync();refreshOffline();

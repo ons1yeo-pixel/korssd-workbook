@@ -1,6 +1,6 @@
 // Only public synthetic participant content; never cache authentication, admin, API or submissions.
-const ROOT=new URL(self.registration.scope),SHELL='korssd-v18-shell-v11',PROJECTS='korssd-v18-projects-v1';
-const shell=['app.mjs','storage.mjs','offline-client.mjs','offline.html','media/catalog.json','rev9/app.mjs','rev9/storage.mjs','rev9/offline-client.mjs','rev10/app.mjs','rev10/storage.mjs','rev10/offline-client.mjs','rev11/app.mjs','rev11/storage.mjs','rev11/offline-client.mjs'].map(s=>new URL(s,ROOT).href);
+const ROOT=new URL(self.registration.scope),SHELL='korssd-v18-shell-v12',PROJECTS='korssd-v18-projects-v1';
+const shell=['app.mjs','storage.mjs','offline-client.mjs','offline.html','media/catalog.json','rev9/app.mjs','rev9/storage.mjs','rev9/offline-client.mjs','rev10/app.mjs','rev10/storage.mjs','rev10/offline-client.mjs','rev11/app.mjs','rev11/storage.mjs','rev11/offline-client.mjs','rev12/app.mjs','rev12/storage.mjs','rev12/offline-client.mjs'].map(s=>new URL(s,ROOT).href);
 const mediaPath=u=>u.origin===ROOT.origin&&u.pathname.startsWith(ROOT.pathname)&&/^media\/[a-z0-9-]+\.jpg$/.test(u.pathname.slice(ROOT.pathname.length));
 const clean=url=>{const u=new URL(url);u.search='';u.hash='';return u};
 function projectURL(url){
@@ -11,10 +11,26 @@ function projectURL(url){
 }
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('korssd-v18-shell-')&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+async function boundedFetch(request,ms=5000){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+ try{return await fetch(request,{cache:'no-store',signal:controller.signal})}finally{clearTimeout(timer)}
+}
+const isOffline=()=>self.navigator?.onLine===false;
+function validProjectResponse(key,r){
+ const type=(r.headers.get('content-type')||'').toLowerCase();
+ return r.ok&&new URL(r.url).origin===ROOT.origin&&(key.endsWith('project.json')?type.includes('json'):type.includes('text/html'));
+}
 async function fetchFresh(key,request){
- const cache=await caches.open(PROJECTS);
- try{const r=await fetch(request,{cache:'no-store'});if(r.ok)try{await cache.put(key,r.clone())}catch{}return r}
- catch(e){const local=await cache.match(key);if(local)return local;throw e}
+ const cache=await caches.open(PROJECTS),local=await cache.match(key);
+ // Do not attempt an unnecessary network fetch when the browser already knows it is offline.
+ if(isOffline()){if(local)return local;throw Error('offline')}
+ try{
+  const r=await boundedFetch(request);
+  if(validProjectResponse(key,r)){try{await cache.put(key,r.clone())}catch{}return r}
+  // A temporary server error or unexpected content (e.g. a captive portal) must not replace the stored copy.
+  if(local&&(r.status>=500||r.status===408||r.status===429||r.ok))return local;
+  return r
+ }catch(e){if(local)return local;throw e}
 }
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return;
@@ -33,13 +49,21 @@ self.addEventListener('message',e=>{
    // Validate source and only fetch known same-origin participant files.
    if(!e.source?.url||projectURL(e.source.url)!==key)throw Error('invalid source');
    const data=new URL('project.json',key).href,c=await caches.open(PROJECTS);
-   for(const u of [key,data]){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('network');await c.put(u,r)}
-   const cfg=await (await c.match(data)).json(),catalog=await (await caches.match(new URL('media/catalog.json',ROOT).href)).json();
-   for(const id of new Set((cfg.lessons||[]).map(x=>x.photo).filter(Boolean))){
+   if(isOffline())throw Error('offline');
+   // Fetch and validate the complete public synthetic project before updating the stored assets.
+   const [html,config]=await Promise.all([boundedFetch(key,10000),boundedFetch(data,10000)]);
+   if(!validProjectResponse(key,html)||!validProjectResponse(data,config))throw Error('network');
+   const cfg=await config.clone().json(),catalog=await (await caches.match(new URL('media/catalog.json',ROOT).href)).json();
+   if(cfg.demo!==true||!Array.isArray(cfg.lessons)||key!==new URL('projects/'+cfg.id+'/',ROOT).href)throw Error('invalid project data');
+   const images=await Promise.all([...new Set(cfg.lessons.map(x=>x.photo).filter(Boolean))].map(async id=>{
     if(!/^[a-z0-9-]+$/.test(id)||!Object.hasOwn(catalog,id))throw Error('unknown photo');
-    const u=new URL('media/'+id+'.jpg',ROOT).href,r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('photo unavailable');await c.put(u,r)
-   }
-   reply.postMessage({ok:true,revision:11})
-  }catch{reply.postMessage({ok:false,revision:11})}
+    const u=new URL('media/'+id+'.jpg',ROOT).href,r=await boundedFetch(u,10000);
+    if(!r.ok||new URL(r.url).origin!==ROOT.origin||!(r.headers.get('content-type')||'').startsWith('image/'))throw Error('photo unavailable');
+    return [u,r]
+   }));
+   for(const [u,r] of images)await c.put(u,r);
+   await c.put(data,config);await c.put(key,html);
+   reply.postMessage({ok:true,revision:12})
+  }catch{reply.postMessage({ok:false,revision:12})}
  })())
 });

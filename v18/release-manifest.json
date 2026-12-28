@@ -1,5 +1,5 @@
 {
-  "commit": "c386de44af7fa0184c577d7ebe7142c70083fe62",
+  "commit": "128ceff77df83fa785483a17b7cb04ed8db99636",
   "gate": "success",
   "mode": "static-synthetic-only",
   "files": {
@@ -13,16 +13,16 @@
     "v18/admin.html": "7c8ed6304fedcf78f9debff689c10e93aad252bd586b533d7977dd38d989dce3",
     "v18/creator.html": "9b414865e6ba73984635d6d3259716d7b39f2f8f3ba3dc920feb32b3e4233ec1",
     "v18/creator.css": "36d2b83b6e369a77f554b84b6138480c34360284f18c074e6e0a587f5650db8a",
-    "v18/creator.mjs": "788a5af7c2688c900225550a0f88254485ef23be18e2dcedae9494a56ff62b63",
+    "v18/creator.mjs": "d8ba65961354d99b9435492c8eee0c34d316d68ae8ef629ddb58119328deea23",
     "v18/storage.mjs": "ea7fa2d78af2cf2227f9b720393c2f85a231f095c4a462b4262b9225e581024d",
-    "v18/archive.mjs": "d9916d81fdd511236181483a0a7c2d0274403de3454e69c4993f508a975503af",
-    "v18/app.mjs": "28d69efbee8cccc43e53aa7f09be9412194bf84c9b91ca7ee260cf12e4f38b91",
+    "v18/archive.mjs": "3a8eb00fd748d86e348f8686e6b76a24c2917e04cf63109ae8a42352c0e45fb0",
+    "v18/app.mjs": "a01a362d4ff74fa2db37594ada83ae5a5407a295514593216266e49a5843d58c",
     "v18/auth-ui.mjs": "80cb5ace2bedc83351b7c4eab7cfce51255892c5bae99bf0b6a47988e8b31342",
     "v18/admin.mjs": "39613180863353430e6fb6ec4d65e4c4841e32b7074f853f13d7d4c35b8ead01",
     "v18/report.mjs": "a15d20c6b0b2b8c0270ccd132b61a1b9572a03ec682176cc62d160d11d1aae6b",
-    "v18/sw.js": "0eea302067330535de351b422f27cb47573679a0768adc0bd86d1ed120b0e552",
+    "v18/sw.js": "0a532ecf068d4a557461db40531f116c7e9eebeeb8ca6bbb0815054589efe902",
     "v18/offline.html": "dd32d3ffcbbc9c99a9aa0daffbadec3e93de607a90076cfa88a08a9e2b81d222",
-    "v18/offline-client.mjs": "582ce458c6b152b31611e78603e6b1b8098a505dbfe085af334ffe2bcb3ac5fb",
+    "v18/offline-client.mjs": "82c5fb6441dca420eea5df226e962b514347560d663196685e231cfcf69ae8aa",
     "v18/media/catalog.json": "974a7b4104cf9fa4dfb60df034ecac8313662853c33d67a8d55f1e35acf95e14",
     "v18/rev9/app.mjs": "4acc8a86926a3d29392e0370a6d5c6921207b0051d8b66549ec7df4e7b916063",
     "v18/rev9/storage.mjs": "a153563beb55765754613e1bf77c21c6174e43d98b1c904a37fab173bb096bbe",
@@ -33,6 +33,9 @@
     "v18/rev11/app.mjs": "28d69efbee8cccc43e53aa7f09be9412194bf84c9b91ca7ee260cf12e4f38b91",
     "v18/rev11/storage.mjs": "ea7fa2d78af2cf2227f9b720393c2f85a231f095c4a462b4262b9225e581024d",
     "v18/rev11/offline-client.mjs": "582ce458c6b152b31611e78603e6b1b8098a505dbfe085af334ffe2bcb3ac5fb",
+    "v18/rev12/app.mjs": "a01a362d4ff74fa2db37594ada83ae5a5407a295514593216266e49a5843d58c",
+    "v18/rev12/storage.mjs": "ea7fa2d78af2cf2227f9b720393c2f85a231f095c4a462b4262b9225e581024d",
+    "v18/rev12/offline-client.mjs": "82c5fb6441dca420eea5df226e962b514347560d663196685e231cfcf69ae8aa",
     "v18/media/bamboo.jpg": "06dbadff86190154c3f8153e8f68fbbc1d44517f51c2b7443e32e4ac0ea89464",
     "v18/media/bridge.jpg": "2e496844bb94e6e5980dba42e06d3c4ccafce9c34ca38ac7fd64916bedd008e9",
     "v18/media/castle.jpg": "5339bfbe91a35ae38df1a2380e60149c9668847ef6ff3047e161b9476e0690cd",
@@ -44,8 +47,8 @@
     "v18/media/meriken.jpg": "bc692bbb20c9279d309515d6f109ee7ebce1a6806e726d5b34383992878adb82",
     "v18/media/usj.jpg": "e1034504ad06768bcaa8ea847e9a5d471c32a325d24e812086cfb9cce6dcedd7",
     "v18/projects/germany/project.json": "e6ba43a55c0a09edbf256722f05e72009ee338a81608b71a7a952000c95d2c28",
-    "v18/projects/germany/index.html": "4b900983a563a28aed29ef0642219a1f2e3b14fa3ff57fe6ad6552519a671d4c",
+    "v18/projects/germany/index.html": "7a6a14293d7f8af8507ef742b0d2c94331118fecff0119a69d46078055c07ba6",
     "v18/projects/kansai-study-demo/project.json": "0b732c96ebd6a13a1fec2023213538714c7f1c9663d00edb6a7b5a871fa0c94d",
-    "v18/projects/kansai-study-demo/index.html": "4b900983a563a28aed29ef0642219a1f2e3b14fa3ff57fe6ad6552519a671d4c"
+    "v18/projects/kansai-study-demo/index.html": "7a6a14293d7f8af8507ef742b0d2c94331118fecff0119a69d46078055c07ba6"
   }
 }

@@ -1,4 +1,4 @@
-import {readVault,importLegacy,restore,downloadJSON,updateBook} from './rev11/storage.mjs';
+import {readVault,importLegacy,restore,downloadJSON,updateBook} from './rev12/storage.mjs';
 const $=id=>document.getElementById(id), status=msg=>$('status').textContent=msg;
 async function show(){
  const v=await readVault(),ul=$('books');ul.replaceChildren();
