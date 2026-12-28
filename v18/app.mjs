@@ -68,8 +68,63 @@ function renderQuiz(l){
  }
  return c
 }
+function svgNode(tag,attrs={},value){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(value!==undefined)el.textContent=value;return el
+}
+function drawRoute(d){
+ const r=d.route,box=make('figure',undefined,'route-map');box.setAttribute('aria-label',r.title);
+ box.append(make('h3','이동동선 지도'),make('p',r.title,'route-title'));
+ const svg=svgNode('svg',{viewBox:'0 0 360 250',role:'img','aria-label':r.title+' · 북쪽이 위인 방문지 위치 개략도'});
+ svg.append(svgNode('title',{},r.title),svgNode('desc',{},'방문지의 대략적인 상대 위치와 순서. 실제 길찾기나 축척을 표시하지 않습니다.'),svgNode('rect',{width:360,height:250,rx:12,fill:'#eff5f3'}));
+ for(const x of [60,120,180,240,300])svg.append(svgNode('path',{d:'M '+x+' 0 V 250',stroke:'#d7e5e0','stroke-width':1,'stroke-dasharray':'2 5'}));
+ for(const y of [50,100,150,200])svg.append(svgNode('path',{d:'M 0 '+y+' H 360',stroke:'#d7e5e0','stroke-width':1,'stroke-dasharray':'2 5'}));
+ svg.append(svgNode('text',{x:12,y:18,fill:'#4e626a','font-size':11,'font-weight':700},'서 W'),svgNode('text',{x:350,y:242,fill:'#4e626a','font-size':11,'text-anchor':'end','font-weight':700},'동 E'));
+ svg.append(svgNode('path',{d:'M 332 41 V 19 M 327 25 L 332 17 L 337 25',stroke:'#244c52','stroke-width':2,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'}),svgNode('text',{x:332,y:13,'text-anchor':'middle',fill:'#244c52','font-weight':700,'font-size':11},'N'));
+ const defs=svgNode('defs'),marker=svgNode('marker',{id:'route-arrow-'+d.day,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'});marker.append(svgNode('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'#16746e'}));defs.append(marker);svg.append(defs);
+ for(let i=1;i<r.points.length;i++){
+  const a=r.points[i-1],b=r.points[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<40)continue;
+  const ux=dx/len,uy=dy/len,ax=a.x+ux*18,ay=a.y+uy*18,bx=b.x-ux*20,by=b.y-uy*20;
+  svg.append(svgNode('path',{d:'M '+ax+' '+ay+' L '+bx+' '+by,stroke:'#16746e','stroke-width':3,fill:'none','stroke-dasharray':'6 4','stroke-linecap':'round','marker-end':'url(#route-arrow-'+d.day+')'}))
+ }
+ for(const [i,point] of r.points.entries()){
+  const x=point.x,y=point.y,label=point.label;svg.append(svgNode('circle',{cx:x,cy:y,r:15,fill:'#153747',stroke:'#fff','stroke-width':2}),svgNode('text',{x,y:y+5,fill:'#fff','text-anchor':'middle','font-size':14,'font-weight':800},String(i+1)));
+  // Keep short labels within the chart and render full names in the accessible stop list.
+  const tx=Math.min(314,Math.max(46,x)),ty=y>190?y-21:y+29;
+  svg.append(svgNode('text',{x:tx,y:ty,fill:'#153747','text-anchor':'middle','font-size':13,'font-weight':800,stroke:'#eff5f3','stroke-width':3,'paint-order':'stroke fill'},label))
+ }
+ box.append(svg,make('figcaption','북쪽 ↑ · 방문 순서 개략도 · 축척 없음 · 점선은 실제 도로가 아님'));
+ const list=make('ol',undefined,'route-stops');
+ for(const [i,point] of r.points.entries()){
+  const li=make('li'),badge=make('span',String(i+1),'route-number'),detail=make('div');badge.setAttribute('aria-hidden','true');li.append(badge,detail);
+  if(point.unit){const a=make('a',point.name);a.href='#unit-'+point.unit;detail.append(a)}else detail.append(make('strong',point.name));detail.append(make('p',point.detail));list.append(li)
+ }
+ box.append(list,make('p',r.note,'route-note'));
+ const sources=make('details',undefined,'route-sources');sources.append(make('summary','공식 위치·지도 자료'));const links=make('ul');for(const s of r.sources){const li=make('li');li.append(link(s.url,s.name+' ↗'));links.append(li)}sources.append(links);box.append(sources);return box
+}
+function drawStructure(){
+ const svg=svgNode('svg',{viewBox:'0 0 360 190',role:'img','aria-label':'가케즈쿠리 개념도. 무대, 기둥, 기둥을 연결하는 가로 부재가 경사지 위의 공간을 지탱한다.'});
+ svg.append(svgNode('rect',{width:360,height:190,rx:10,fill:'#f5f3ec'}),svgNode('path',{d:'M 0 80 L 360 170 L 360 190 L 0 190 Z',fill:'#cfdfc1'}),svgNode('path',{d:'M 0 80 L 360 170',stroke:'#718c59','stroke-width':2,fill:'none'}));
+ const heights=[104,117,131,144,157],xs=[95,145,200,253,305];
+ for(const [i,x] of xs.entries())svg.append(svgNode('rect',{x:x-4,y:49,width:8,height:heights[i]-49,fill:'#86563c',rx:1}));
+ for(const y of [72,93,112,134]){const first=y===72?95:y===93?95:y===112?145:253;svg.append(svgNode('path',{d:'M '+first+' '+y+' H 305',stroke:'#a67449','stroke-width':5,fill:'none','stroke-linecap':'square'}))}
+ svg.append(svgNode('rect',{x:65,y:39,width:264,height:13,rx:2,fill:'#263d46'}),svgNode('path',{d:'M 65 38 H 329',stroke:'#c28d50','stroke-width':5}));
+ const points=[[310,35,1],[205,121,2],[269,92,3]];
+ for(const [x,y,n] of points){svg.append(svgNode('circle',{cx:x,cy:y,r:12,fill:'#176e73',stroke:'#fff','stroke-width':2}),svgNode('text',{x,y:y+4,'text-anchor':'middle','font-size':12,'font-weight':800,fill:'#fff'},String(n)))}
+ svg.append(svgNode('text',{x:15,y:176,'font-size':12,fill:'#4b613e','font-weight':700},'경사진 지형'));
+ return svg
+}
+function renderVisual(v){
+ const box=make('figure',undefined,'visual-card visual-'+v.kind);box.append(make('h3',v.title));
+ const subjects=make('div',undefined,'subject-tags');for(const s of v.subjects)subjects.append(make('span',s));box.append(subjects);
+ if(v.kind==='structure'){box.append(drawStructure(),make('figcaption','원리 이해를 위한 개념도 · 실제 건축 도면이나 부재 치수와 다름'))}
+ const items=make('ol',undefined,'visual-items');
+ for(const [i,x] of v.items.entries()){const li=make('li');if(v.kind==='structure')li.append(make('span',String(i+1),'visual-index'));li.append(make('strong',x.label),make('p',x.text));items.append(li)}
+ box.append(items,make('p','생각 나누기 · '+v.question,'visual-question'));return box
+}
+
 function renderLearning(l){
  const u=l.learning,box=make('div',undefined,'learning-panel');box.append(make('h3','이것만은 알고 가자'));
+ if(u.visual)box.append(renderVisual(u.visual));
  for(const f of u.facts){const item=make('div',undefined,'fact-card');item.append(make('strong',f.title),make('p',f.text));box.append(item)}
  const compare=make('div',undefined,'myth-fact');compare.append(make('h3','오해 vs 사실'),make('p','오해 · '+u.misconception.myth,'myth'),make('p','사실 · '+u.misconception.fact,'fact'));box.append(compare);
  const sources=make('details');sources.className='source-notes';sources.append(make('summary','공식 학습 출처 '+u.sources.length+'개'));const ul=make('ul');for(const x of u.sources){const li=make('li');li.append(link(x.url,x.name+' ↗'));ul.append(li)}sources.append(ul);box.append(sources);
@@ -83,6 +138,7 @@ if(p.days&&$('overview')){
  for(const d of all){
   const group=make('div');group.id='day-'+d.day;const head=make('div',undefined,'day-head');head.append(make('h2',d.day===0?d.title:d.day+'일차 · '+d.title),make('p',d.focus));
   if(d.safety)head.append(make('p','안전 포인트 · '+d.safety,'safety'));
+  if(d.route)head.append(drawRoute(d));
   const rows=(p.schedule||[]).filter(x=>x.day===d.day);
   if(rows.length){const ul=make('ul');for(const row of rows){const li=make('li');li.append(make('strong',row.time+' · '),document.createTextNode(row.activity));ul.append(li)}head.append(ul)}
   const rich=p.lessons.filter(l=>l.day===d.day&&l.learning);
