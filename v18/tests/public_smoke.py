@@ -1,7 +1,7 @@
 """Verify the exact public synthetic preview byte-for-byte; no credentials or writes."""
 import hashlib,json,time,urllib.request,urllib.error
 BASE='https://ons1yeo-pixel.github.io/korssd-workbook/'
-EXPECTED='c386de44af7fa0184c577d7ebe7142c70083fe62'
+EXPECTED='128ceff77df83fa785483a17b7cb04ed8db99636'
 def get(path):
  req=urllib.request.Request(BASE+path,headers={'Cache-Control':'no-cache','User-Agent':'KORSSD-syntheticQA/1.8'})
  with urllib.request.urlopen(req,timeout=15) as r:
