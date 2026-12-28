@@ -1,5 +1,5 @@
 """Loopback synthetic prototype; do not expose publicly. V1.7 remains at repository root."""
-import sqlite3,json,os,secrets,hmac,re
+import sqlite3,json,os,secrets,hmac,re,ssl
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -12,6 +12,10 @@ DB=os.environ.get('KORSSD_DB',str(ROOT/'demo.sqlite'))
 RUNTIME=Path(os.environ.get('KORSSD_PROJECTS_DIR',str(ROOT/'runtime'/'projects'))).resolve()
 LEGACY=os.environ.get('KORSSD_ENABLE_LEGACY_TEST_AUTH')=='1'
 TOKEN=os.environ.get('KORSSD_ADMIN_TOKEN','') if LEGACY else ''
+TLS_CERT=os.environ.get('KORSSD_TLS_CERT');TLS_KEY=os.environ.get('KORSSD_TLS_KEY')
+if bool(TLS_CERT)!=bool(TLS_KEY):raise RuntimeError('both TLS certificate and key required')
+if TLS_CERT and LEGACY:raise RuntimeError('TLS pilot requires account mode')
+SCHEME='https' if TLS_CERT else 'http'
 if LEGACY and not TOKEN:raise RuntimeError('legacy test token required')
 def connect():
  c=sqlite3.connect(DB,timeout=10);c.execute('CREATE TABLE IF NOT EXISTS responses(project TEXT,device TEXT,score INTEGER,team INTEGER,revision INTEGER,PRIMARY KEY(project,device))');survey.init(c);c.commit();return c
@@ -49,8 +53,13 @@ def response(d):
 def stats(p):
  cfg=project(p)
  with connect() as c:
+  c.execute('BEGIN')
   rows=c.execute('SELECT score,team FROM responses WHERE project=?' if LEGACY else 'SELECT r.score,r.team FROM responses r JOIN invites i ON r.project=i.project AND r.device=i.code_hash WHERE r.project=?',(p,)).fetchall()
- n=len(rows);return dict(n=n,total=cfg['participants'],avg=round(sum(x[0] for x in rows)/n,2) if n else None,teams=[sum(x[1]==i for x in rows) for i in (1,2,3)])
+  n=len(rows);result=dict(n=n,total=cfg['participants'],avg=round(sum(x[0] for x in rows)/n,2) if n else None,teams=[sum(x[1]==i for x in rows) for i in (1,2,3)])
+  if not LEGACY:
+   result.update(survey.aggregate(c,p))
+   result['issued']=c.execute('SELECT COUNT(*) FROM invites WHERE project=?',(p,)).fetchone()[0]
+ return result
 class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*a,**kw):super().__init__(*a,directory=str(ROOT.parent),**kw)
  def raw_reply(self,status,b,ctype):
@@ -73,11 +82,11 @@ class Handler(SimpleHTTPRequestHandler):
   return actor
  def same_origin(self):
   port=self.server.server_address[1];host=self.headers.get('Host','');origin=self.headers.get('Origin','')
-  return host in (f'127.0.0.1:{port}',f'localhost:{port}') and origin=='http://'+host
+  return host in (f'127.0.0.1:{port}',f'localhost:{port}') and origin==SCHEME+'://'+host
  def safe_host(self):
   port=self.server.server_address[1];return self.headers.get('Host','') in (f'127.0.0.1:{port}',f'localhost:{port}')
  def cookie(self,token='',age=0):
-  self.cookie_out=f'korssd_session={token}; Path=/v18/; Max-Age={age}; HttpOnly; SameSite=Strict'
+  self.cookie_out=f'korssd_session={token}; Path=/v18/; Max-Age={age}; HttpOnly; SameSite=Strict'+('; Secure' if TLS_CERT else '')
  def do_GET(self):
   if not self.safe_host():return self.reply(403,{'error':'host'})
   path=urlsplit(self.path).path
@@ -96,7 +105,8 @@ class Handler(SimpleHTTPRequestHandler):
    if not actor:return
    try:
     out=stats(p)
-    if not LEGACY:out.update(issued=survey.issued(connect,p),remaining=max(0,out['total']-out['n']),rate=round(out['n']/out['total']*100,1),unit=project(p).get('unit','person'))
+    if not LEGACY:
+     out.update(remaining=max(0,out['total']-out['n']),rate=round(out['n']/out['total']*100,1),unit=project(p).get('unit','person'),project_title=project(p)['title'])
     return self.reply(200,out)
    except (ValueError,OSError):return self.reply(404,{'error':'project'})
   matched=re.fullmatch(r'/v18/projects/([a-z0-9][a-z0-9-]{0,63})/(index\.html|project\.json)?',path)
@@ -107,7 +117,8 @@ class Handler(SimpleHTTPRequestHandler):
    except (ValueError,OSError):return self.reply(404,{'error':'project'})
   if path=='/v18/media/catalog.json' or (re.fullmatch(r'/v18/media/[a-z0-9-]+\.jpg',path) and path.rsplit('/',1)[-1][:-4] in media_catalog()):
    return super().do_GET()
-  if path in ('/','/index.html','/v1.6.html','/app.js','/style.css','/qrcode.js','/v18/','/v18/index.html','/v18/admin.html','/v18/storage.mjs','/v18/archive.mjs','/v18/app.mjs','/v18/creator.html','/v18/creator.css','/v18/creator.mjs','/v18/auth-ui.mjs','/v18/admin.mjs','/v18/sw.js','/v18/offline.html','/v18/offline-client.mjs'):
+  if path in ('/v18/rev9/app.mjs','/v18/rev9/storage.mjs','/v18/rev9/offline-client.mjs'):return super().do_GET()
+  if path in ('/','/index.html','/v1.6.html','/app.js','/style.css','/qrcode.js','/v18/','/v18/index.html','/v18/admin.html','/v18/storage.mjs','/v18/archive.mjs','/v18/app.mjs','/v18/creator.html','/v18/creator.css','/v18/creator.mjs','/v18/auth-ui.mjs','/v18/admin.mjs','/v18/report.mjs','/v18/sw.js','/v18/offline.html','/v18/offline-client.mjs'):
    return super().do_GET()
   return self.reply(404,{'error':'not found'})
  def do_HEAD(self):
@@ -154,4 +165,8 @@ if __name__=='__main__':
  with connect(): pass
  if LEGACY:print('Legacy synthetic test token mode (test only)',flush=True)
  else:print('KORSSD V1.8 account login mode; provision local accounts with manage_users.py',flush=True)
- ThreadingHTTPServer(('127.0.0.1',int(os.environ.get('KORSSD_PORT','8780'))),Handler).serve_forever()
+ server=ThreadingHTTPServer(('127.0.0.1',int(os.environ.get('KORSSD_PORT','8780'))),Handler)
+ if TLS_CERT:
+  ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.minimum_version=ssl.TLSVersion.TLSv1_2;ctx.load_cert_chain(TLS_CERT,TLS_KEY);server.socket=ctx.wrap_socket(server.socket,server_side=True)
+  print('Local TLS synthetic pilot (loopback only)',flush=True)
+ server.serve_forever()

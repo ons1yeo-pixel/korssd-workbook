@@ -36,7 +36,7 @@ def validate_project(p,legacy=False):
  if not isinstance(lessons,list) or not 3<=len(lessons)<=MAX_LESSONS:raise ValueError('활동은 3~60개')
  result['lessons']=[]
  for i,l in enumerate(lessons):
-  if not isinstance(l,dict) or set(l)-{'title','body','question','day','phase','mission','source','photo','id'}:raise ValueError('활동정보')
+  if not isinstance(l,dict) or set(l)-{'title','body','question','day','phase','mission','source','photo','id','extra_questions'}:raise ValueError('활동정보')
   item={'title':text(l.get('title'),'활동 제목',100),'body':text(l.get('body',''),'활동 내용',4000,not legacy),'question':text(l.get('question'),'탐구 질문',400)}
   if 'id' in l:item['id']=project_id(l['id'])
   if 'day' in l:item['day']=number(l['day'],'활동 일차',0,30)
@@ -51,6 +51,15 @@ def validate_project(p,legacy=False):
   if 'photo' in l:
    if not isinstance(l['photo'],str) or l['photo'] not in media_catalog():raise ValueError('허용된 공개 사진만 사용')
    item['photo']=l['photo']
+  if 'extra_questions' in l:
+   q=l['extra_questions']
+   if not isinstance(q,list) or not 1<=len(q)<=5 or 'id' not in item:raise ValueError('심화 질문 구성')
+   questions=[]
+   for x in q:
+    if not isinstance(x,dict) or set(x)!={'id','prompt'}:raise ValueError('심화 질문')
+    questions.append({'id':project_id(x['id']),'prompt':text(x['prompt'],'심화 질문',400)})
+   if len({x['id'] for x in questions})!=len(questions):raise ValueError('심화 질문 ID 중복')
+   item['extra_questions']=questions
   result['lessons'].append(item)
  keys=[l['id'] for l in result['lessons'] if 'id' in l]
  if keys and (len(keys)!=len(lessons) or len(set(keys))!=len(keys)):raise ValueError('활동 식별자 중복 또는 누락')

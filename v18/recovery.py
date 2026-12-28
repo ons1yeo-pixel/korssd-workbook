@@ -54,6 +54,10 @@ def validate_state(dest,projects):
         for p,h,t in c.execute('SELECT project,device,team FROM responses'):
             if p not in known:raise ValueError('unknown response project')
             if len(h)==64 and c.execute('SELECT team FROM invites WHERE project=? AND code_hash=?',(p,h)).fetchone()!=(t,):raise ValueError('response without matching invite')
+        if c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='outcomes'").fetchone():
+            if [r[1] for r in c.execute('PRAGMA table_info(outcomes)')]!=['project','device','learning','safety','cooperation','citizenship']:raise ValueError('outcomes schema')
+            for p,h,*values in c.execute('SELECT * FROM outcomes'):
+                if p not in known or any(type(x) is not int or not 1<=x<=5 for x in values) or not c.execute('SELECT 1 FROM responses r JOIN invites i ON r.project=i.project AND r.device=i.code_hash WHERE r.project=? AND r.device=?',(p,h)).fetchone():raise ValueError('outcome record')
     with closing(sqlite3.connect((dest/'auth.sqlite').resolve().as_uri()+'?mode=ro',uri=True)) as c:auth_check(c)
 
 def new_dir(dest):

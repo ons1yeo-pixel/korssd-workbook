@@ -40,9 +40,9 @@ class Recovery(unittest.TestCase):
                 status,out,_=req('api/invites',{'project':'restore-demo','team':1,'count':2},owner)
                 self.assertEqual(status,201);a,b=out['codes']
                 for code,score in [(a,3),(b,5)]:
-                    self.assertEqual(req('api/response',{'project':'restore-demo','invite':code,'score':score,'revision':1})[0],200)
+                    self.assertEqual(req('api/response',{'project':'restore-demo','invite':code,'score':score,'revision':1,'outcomes':{'learning':4,'safety':5,'cooperation':3,'citizenship':4}})[0],200)
                 before=stats('restore-demo',owner)[1]
-                self.assertEqual((before['n'],before['remaining'],before['avg'],before['teams']),(2,2,4,[2,0,0]))
+                self.assertEqual((before['n'],before['remaining'],before['avg'],before['teams']),(2,2,4,[2,0,0]));self.assertEqual(before['outcomes']['n'],2);self.assertEqual(before['outcomes']['averages']['safety'],5)
             finally:stop(proc)
             proc=start()
             try:self.assertEqual(stats('restore-demo',owner)[1],before)
@@ -66,9 +66,9 @@ class Recovery(unittest.TestCase):
                 self.assertEqual(stats('restore-demo',leader)[0],403)
                 self.assertEqual(stats('restore-demo',new_owner)[1],before)
                 self.assertEqual(req('projects/restore-demo/project.json')[1]['title'],p['title'])
-                self.assertEqual(req('api/invite-status',{'project':'restore-demo','invite':a})[1],{'revision':1,'team':1})
+                self.assertEqual(req('api/invite-status',{'project':'restore-demo','invite':a})[1],{'revision':1,'team':1,'outcomes':{'learning':4,'safety':5,'cooperation':3,'citizenship':4}})
                 self.assertEqual(req('api/response',{'project':'restore-demo','invite':a,'score':4,'revision':2})[0],200)
-                self.assertEqual(stats('restore-demo',new_owner)[1]['avg'],4.5)
+                self.assertEqual(stats('restore-demo',new_owner)[1]['avg'],4.5);self.assertEqual(stats('restore-demo',new_owner)[1]['outcomes']['n'],2)
             finally:stop(proc)
             with sqlite3.connect(db) as c:
                 self.assertEqual(c.execute('SELECT score FROM responses ORDER BY score').fetchall(),[(3,),(5,)])
