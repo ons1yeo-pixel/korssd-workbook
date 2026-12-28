@@ -1,6 +1,6 @@
 // Only public synthetic participant content; never cache authentication, admin, API or submissions.
-const ROOT=new URL(self.registration.scope),SHELL='korssd-v18-shell-v8',PROJECTS='korssd-v18-projects-v1';
-const shell=['app.mjs','storage.mjs','offline-client.mjs','offline.html','media/catalog.json','rev8/app.mjs','rev8/storage.mjs','rev8/offline-client.mjs'].map(s=>new URL(s,ROOT).href);
+const ROOT=new URL(self.registration.scope),SHELL='korssd-v18-shell-v7',PROJECTS='korssd-v18-projects-v1';
+const shell=['app.mjs','storage.mjs','offline-client.mjs','offline.html','media/catalog.json'].map(s=>new URL(s,ROOT).href);
 const mediaPath=u=>u.origin===ROOT.origin&&u.pathname.startsWith(ROOT.pathname)&&/^media\/[a-z0-9-]+\.jpg$/.test(u.pathname.slice(ROOT.pathname.length));
 const clean=url=>{const u=new URL(url);u.search='';u.hash='';return u};
 function projectURL(url){
@@ -39,7 +39,7 @@ self.addEventListener('message',e=>{
     if(!/^[a-z0-9-]+$/.test(id)||!Object.hasOwn(catalog,id))throw Error('unknown photo');
     const u=new URL('media/'+id+'.jpg',ROOT).href,r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('photo unavailable');await c.put(u,r)
    }
-   reply.postMessage({ok:true,revision:8})
-  }catch{reply.postMessage({ok:false,revision:8})}
+   reply.postMessage({ok:true})
+  }catch{reply.postMessage({ok:false})}
  })())
 });

@@ -1,4 +1,4 @@
-import {downloadJSON} from './rev8/storage.mjs';
+import {downloadJSON} from './storage.mjs';
 import {setupAuth,authHeaders,localMode} from './auth-ui.mjs';
 const $=id=>document.getElementById(id),status=t=>$('status').textContent=t;
 let lessonExtras=[],dayOverview=null;

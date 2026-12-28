@@ -17,8 +17,6 @@ jobs:
       BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -43,7 +41,6 @@ jobs:
       - run: node v18/tests/restart.cjs
       - run: node v18/tests/participant-ui.cjs
       - run: node v18/tests/content.cjs
-      - run: node v18/tests/upgrade.cjs
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
