@@ -65,6 +65,7 @@ async function sync(){
   const r=await fetch('../../api/response',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(secure?{project:sent.project,invite:sent.invite,score:sent.score,revision:sent.revision}:sent)});
   if(r.status===409){verifiedInvite=null;draft.sync.pending.conflict=true;await save('충돌 보존');$('response').textContent='서버 충돌 · 기존 응답 유지. 코드를 다시 확인 후 수정하세요';return}
   if(!r.ok)throw Error('HTTP '+r.status);
+  online=true;modeLabel();
   if(JSON.stringify(draft.sync.pending)===JSON.stringify(sent)){draft.sync.pending=null;if(secure&&draft.sync.confirmed?.hash===sent.inviteHash)draft.sync.confirmed.revision=sent.revision;if(await save('동기화')){if(secure&&verifiedInvite?.invite===sent.invite)verifiedInvite.revision=sent.revision;$('response').textContent='서버 저장 성공'}else draft.sync.pending=sent}
  }catch{$('response').textContent='동기화 대기 · 연결 복구 후 재시도'}finally{busy=false}
 }
