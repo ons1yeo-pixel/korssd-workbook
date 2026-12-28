@@ -1,0 +1,32 @@
+{
+  "schema_version": 18,
+  "demo": true,
+  "id": "germany",
+  "title": "독일 문학기행 (가상 시연)",
+  "participants": 30,
+  "type": "demo",
+  "unit": "person",
+  "year": 2027,
+  "period": "",
+  "objective": "",
+  "meeting": "",
+  "safety": "",
+  "lessons": [
+    {
+      "title": "사전학습",
+      "body": "",
+      "question": "문학과 사회의 관계는?"
+    },
+    {
+      "title": "현장 탐구",
+      "body": "",
+      "question": "작가와 시대의 관계는?"
+    },
+    {
+      "title": "성찰",
+      "body": "",
+      "question": "배움을 어떻게 실천할까요?"
+    }
+  ],
+  "schedule": []
+}
