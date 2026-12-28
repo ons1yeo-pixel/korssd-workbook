@@ -20,7 +20,7 @@ function render(d,id){$('result').textContent=id+' · '+d.n+'/'+d.total+' · '+(
  }
  $('updated').textContent='마지막 갱신 '+new Date().toLocaleTimeString()+' · 30초마다 자동 갱신';$('csv').disabled=false;
 }
-async function load(id,manual=true){if(!actor||!validId(id))return;const ticket=++seq;if(manual){active=id;data=null;$('csv').disabled=true;$('report').disabled=true;$('outcome-grid').replaceChildren();$('report-state').textContent=''}
+async function load(id,manual=true){if(!actor||!validId(id))return;const ticket=++seq;if(manual){active=id;data=null;$('csv').disabled=true;$('report').disabled=true;$('stats-grid').replaceChildren();$('outcome-grid').replaceChildren();$('result').textContent='집계 조회 중…';$('report-state').textContent=''}
  try{const r=await fetch('api/stats/'+encodeURIComponent(id),{headers:authHeaders(),cache:'no-store'});if(!r.ok)throw Error();const d=await r.json();if(ticket!==seq||active!==id)return;data=d;render(d,id)}
  catch{if(ticket!==seq)return;data=null;$('csv').disabled=true;$('report').disabled=true;$('outcome-grid').replaceChildren();$('result').textContent='접근 거부 또는 서버 미연동';$('stats-grid').replaceChildren();$('updated').textContent='갱신 실패 · 이전 통계 숨김'}
 }
