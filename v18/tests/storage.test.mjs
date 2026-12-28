@@ -23,3 +23,9 @@ test('non-destructive merge retains newer record and conflicting backup copy',as
 test('V1.8 export round-trip and invalid ID refusal',async()=>{
  const a=(await mergeBooks(EMPTY(),await legacyBooks(v17,17))).vault;const from=await parseBackup(JSON.stringify(a));assert.equal((await mergeBooks(EMPTY(),from)).added,2);assert.throws(()=>validateVault({...a,books:{'../bad':Object.values(a.books)[0]}}));
 });
+test('backup removes anonymous response credential while preserving queued record',async()=>{
+ const {backupSafe}=await import('../storage.mjs');
+ const v=EMPTY(),r={...freshRecord(project),sync:{device:'test',revision:1,pending:{project:'demo',device:'test',revision:1,score:4,team:1,invite:'synthetic-do-not-export',inviteHash:'fingerprint'}}};
+ v.books.demo={id:'demo',source:'test',revision:0,record:r};const exported=backupSafe(v);
+ assert.equal(exported.books.demo.record.sync.pending.invite,undefined);assert.equal(exported.books.demo.record.sync.pending.needsInvite,true);assert.equal(v.books.demo.record.sync.pending.invite,'synthetic-do-not-export');
+});

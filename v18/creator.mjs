@@ -1,4 +1,5 @@
 import {downloadJSON} from './storage.mjs';
+import {setupAuth,authHeaders,localMode} from './auth-ui.mjs';
 const $=id=>document.getElementById(id),status=t=>$('status').textContent=t;
 for(let i=0;i<3;i++){
  const field=document.createElement('div');field.className='lesson';
@@ -8,11 +9,9 @@ for(let i=0;i<3;i++){
  }
  $('lesson-fields').append(field)
 }
-let mode=false;
-try{const r=await fetch('api/mode',{cache:'no-store'});mode=r.ok&&(await r.json()).mode==='local-demo'}catch{}
-$('mode').textContent=mode?'로컬 서버 연결됨 · 사업 생성 가능':'정적 시연 모드 · JSON만 내보낼 수 있음';
-$('create').disabled=!mode;$('list').disabled=!mode;
-const token=()=>({Authorization:'Bearer '+$('token').value});
+let mode=false,canCreate=false;
+await setupAuth(actor=>{mode=localMode;canCreate=!!actor&&['owner','creator'].includes(actor.role);$('create').disabled=!canCreate;$('list').disabled=!actor;$('mode').textContent=!localMode?'정적 시연 모드 · JSON만 내보낼 수 있음':canCreate?'로컬 서버 연결됨 · 사업 생성 가능':'로컬 서버 연결됨 · 제작자 권한 필요';});
+const token=authHeaders;
 function collect(){
  if(!$('projectForm').reportValidity())throw Error('필수 입력과 가상 자료 확인을 완료하세요');
  const id=$('project-id').value.trim();if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)||id.endsWith('-'))throw Error('사업코드를 확인하세요');
@@ -29,15 +28,15 @@ function showResult(id,path){
  $('qr-download').href=canvas.toDataURL('image/png');$('result').hidden=false;
 }
 $('projectForm').onsubmit=async e=>{
- e.preventDefault();if(!mode)return;let p;
+ e.preventDefault();if(!canCreate)return;let p;
  try{
   p=collect();$('create').disabled=true;status('생성 및 검증 중…');$('result').hidden=true;
   const r=await fetch('api/projects',{method:'POST',headers:{...token(),'Content-Type':'application/json'},body:JSON.stringify(p)}),data=await r.json();
-  if(!r.ok)throw Error(r.status===401?'관리자 토큰을 확인하세요':r.status===409?'이미 사용 중인 사업코드입니다. 기존 자료는 보존되었습니다.':data.error||'생성 실패');
+  if(!r.ok)throw Error(r.status===401?'관리자 인증을 확인하세요':r.status===409?'이미 사용 중인 사업코드입니다. 기존 자료는 보존되었습니다.':data.error||'생성 실패');
   const check=await fetch(data.path+'project.json',{cache:'no-store'});if(!check.ok||(await check.json()).id!==p.id)throw Error('생성 파일 조회 확인 실패');
   const page=await fetch(data.path,{cache:'no-store'});if(!page.ok)throw Error('생성 페이지 조회 실패');
   showResult(p.id,data.path);status('생성 성공 · 독립 페이지와 주소 검증 완료');
- }catch(e){status('생성 실패 · '+e.message)}finally{$('create').disabled=!mode}
+ }catch(e){status('생성 실패 · '+e.message)}finally{$('create').disabled=!canCreate}
 };
 $('export').onclick=()=>{try{const p=collect();downloadJSON(p.id+'.json',p);status('가상 사업 JSON 내보내기 완료')}catch(e){status('내보내기 실패 · '+e.message)}};
 $('import').onchange=async e=>{

@@ -109,4 +109,5 @@ export async function updateBook(id,expected,record){
  current.books[id]={...book,record:clone(record),revision:book.revision+1};
  const saved=await compareAndSwap(current.revision,current);return saved.books[id];
 }
-export function downloadJSON(name,data){const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+export function backupSafe(data){const copy=clone(data);for(const b of Object.values(copy.books||{})){const pending=b.record?.sync?.pending;if(pending&&own(pending,'invite')){delete pending.invite;pending.needsInvite=true}}return copy}
+export function downloadJSON(name,data){data=backupSafe(data);const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}

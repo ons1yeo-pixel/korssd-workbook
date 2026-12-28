@@ -16,7 +16,7 @@ class TestCreator(unittest.TestCase):
    self.assertEqual(json.loads((folder/'project.json').read_text())['title'],p['title'])
  def test_http_generation_separation_and_restart(self):
   with tempfile.TemporaryDirectory() as tmp:
-   runtime=Path(tmp)/'projects';db=Path(tmp)/'source.sqlite';port='18782';env=dict(os.environ,KORSSD_DB=str(db),KORSSD_ADMIN_TOKEN='test-only',KORSSD_PORT=port,KORSSD_PROJECTS_DIR=str(runtime))
+   runtime=Path(tmp)/'projects';db=Path(tmp)/'source.sqlite';port='18782';env=dict(os.environ,KORSSD_DB=str(db),KORSSD_ADMIN_TOKEN='test-only',KORSSD_ENABLE_LEGACY_TEST_AUTH='1',KORSSD_PORT=port,KORSSD_PROJECTS_DIR=str(runtime))
    base='http://127.0.0.1:'+port
    def req(path,d=None,auth=False):
     h={'Authorization':'Bearer test-only'} if auth else {}

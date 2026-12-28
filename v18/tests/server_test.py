@@ -6,7 +6,7 @@ from db_backup import copy_db
 class TestServer(unittest.TestCase):
  def test_live_http_conflicts_backup_and_legacy(self):
   with tempfile.TemporaryDirectory() as tmp:
-   db=Path(tmp)/'source.sqlite';port='18780';env=dict(os.environ,KORSSD_DB=str(db),KORSSD_ADMIN_TOKEN='test-only',KORSSD_PORT=port)
+   db=Path(tmp)/'source.sqlite';port='18780';env=dict(os.environ,KORSSD_DB=str(db),KORSSD_ADMIN_TOKEN='test-only',KORSSD_ENABLE_LEGACY_TEST_AUTH='1',KORSSD_PORT=port)
    proc=subprocess.Popen([sys.executable,str(ROOT/'server.py')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
    base='http://127.0.0.1:'+port
    def get(path,token=None):

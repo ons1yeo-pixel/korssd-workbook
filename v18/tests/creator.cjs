@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawn}=require('node:child_process'),{PNG}=require('pngjs'),decode=require('jsqr');
 const root=path.resolve(__dirname,'../..'),temp=fs.mkdtempSync(path.join(os.tmpdir(),'korssd-creator-')),port='18783',base='http://127.0.0.1:'+port;
 fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
-const proc=spawn(process.env.PYTHON||'python3',['v18/server.py'],{cwd:root,env:{...process.env,KORSSD_PORT:port,KORSSD_DB:path.join(temp,'test.sqlite'),KORSSD_PROJECTS_DIR:path.join(temp,'projects'),KORSSD_ADMIN_TOKEN:'test-only'},stdio:'ignore'});
+const proc=spawn(process.env.PYTHON||'python3',['v18/server.py'],{cwd:root,env:{...process.env,KORSSD_PORT:port,KORSSD_DB:path.join(temp,'test.sqlite'),KORSSD_PROJECTS_DIR:path.join(temp,'projects'),KORSSD_ADMIN_TOKEN:'test-only',KORSSD_ENABLE_LEGACY_TEST_AUTH:'1'},stdio:'ignore'});
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{let browser;try{
  for(let i=0;i<100;i++){try{if((await fetch(base+'/v18/api/mode')).ok)break}catch{};await pause(50)}
