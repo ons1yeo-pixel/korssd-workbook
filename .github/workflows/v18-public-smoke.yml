@@ -1,0 +1,36 @@
+name: V1.8 approved public HTTPS smoke (no deployment)
+on:
+  push:
+    branches: [test/v1-8-public-smoke]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python v18/tests/public_smoke.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps "${{ matrix.browser }}"
+      - run: node v18/tests/public-smoke.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v18-public-smoke-${{ matrix.browser }}
+          path: public-test-results/
+          if-no-files-found: ignore
