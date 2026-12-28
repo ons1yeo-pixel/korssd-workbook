@@ -1,4 +1,4 @@
-name: V1.8 phase 1-5 quality gate (no deployment)
+name: V1.8 phase 1-7 quality gate (no deployment)
 on:
   push:
     branches: [feature/korssd-v1-8-phase1-2]
@@ -30,6 +30,7 @@ jobs:
       - run: python v18/tests/server_test.py
       - run: python v18/tests/creator_test.py
       - run: python v18/tests/secure_test.py
+      - run: python v18/tests/recovery_test.py
       - run: python v18/tests/gate_test.py
       - run: npx playwright install --with-deps "${{ matrix.browser }}"
       - run: node v18/tests/browser.cjs
@@ -37,6 +38,7 @@ jobs:
       - run: node v18/tests/secure.cjs
       - run: node v18/tests/offline.cjs
       - run: node v18/tests/restart.cjs
+      - run: node v18/tests/participant-ui.cjs
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

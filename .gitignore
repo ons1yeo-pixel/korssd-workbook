@@ -16,3 +16,7 @@ v18/runtime/
 
 # QA candidate artifact; not a deployment
 release-candidate/
+
+# Offline server recovery bundles (use external private directory)
+recovery-bundle*/
+recovered-server*/

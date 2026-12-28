@@ -1,5 +1,5 @@
 // Only public synthetic participant content; never cache authentication, admin, API or submissions.
-const ROOT=new URL(self.registration.scope),SHELL='korssd-v18-shell-v5',PROJECTS='korssd-v18-projects-v1';
+const ROOT=new URL(self.registration.scope),SHELL='korssd-v18-shell-v6',PROJECTS='korssd-v18-projects-v1';
 const shell=['app.mjs','storage.mjs','offline-client.mjs','offline.html'].map(s=>new URL(s,ROOT).href);
 const clean=url=>{const u=new URL(url);u.search='';u.hash='';return u};
 function projectURL(url){

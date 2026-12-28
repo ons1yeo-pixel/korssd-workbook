@@ -23,13 +23,16 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  await leader.fill('#project','germany');await leader.click('#load');await leader.waitForFunction(()=>document.querySelector('#result').textContent.includes('0/30'));
  const lctx=leader.context();const forbidden=await lctx.newPage();await forbidden.goto(base+'/v18/creator.html');await forbidden.waitForFunction(()=>document.querySelector('#auth-state').textContent.includes('leader-test'));assert.equal(await forbidden.isDisabled('#create'),true);
  async function submit(code,score,edit=false,offline=false){
-  const {c:context,p}=await newPage('/v18/projects/germany/');await p.waitForSelector('#lessons textarea');await p.fill('#invite',code);if(edit)p.once('dialog',d=>d.accept());
+  const {c:context,p}=await newPage('/v18/projects/germany/');await p.waitForSelector('#lessons textarea');
+  await p.fill('#reflection','학습·설문 상태 분리 시험');await p.click('#save');await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('수동 저장 성공'));const learning=await p.innerText('#status');
+  assert.match(await p.innerText('label[for=team]'),/소속팀/);assert.match(await p.innerText('label[for=score]'),/만족도/);assert.equal(await p.isHidden('#retry-sync'),true);
+  await p.fill('#invite',code);if(edit)p.once('dialog',d=>d.accept());
   await p.click('#prepare-invite');await p.waitForFunction(()=>document.querySelector('#invite-info').textContent.includes('코드 확인 완료'));await p.selectOption('#score',String(score));
   if(offline){await context.setOffline(true);await p.click('#submit');await p.waitForFunction(()=>document.querySelector('#response').textContent.includes('동기화 대기'));
-    const dl=p.waitForEvent('download');await p.click('#backup');const backup=fs.readFileSync(await(await dl).path(),'utf8');assert.equal(backup.includes(code),false);assert.match(backup,/needsInvite/);
+    assert.equal(await p.isVisible('#retry-sync'),true);assert.match(await p.innerText('#survey-local'),/기기 내 응답 저장 성공/);const dl=p.waitForEvent('download');await p.click('#backup');const backup=fs.readFileSync(await(await dl).path(),'utf8');assert.equal(backup.includes(code),false);assert.match(backup,/needsInvite/);
     await context.setOffline(false);
   }else await p.click('#submit');
-  await p.waitForFunction(()=>document.querySelector('#response').textContent.includes('서버 저장 성공'));return p
+  await p.waitForFunction(()=>document.querySelector('#response').textContent.includes('서버 저장 성공'));assert.equal(await p.innerText('#status'),learning);assert.match(await p.innerText('#survey-local'),/기기 내 응답 저장 성공/);assert.equal(await p.isHidden('#retry-sync'),true);return p
  }
  await submit(a,4);await submit(b,3);await submit(c,5,false,true);await submit(a,5,true);
  await owner.click('#load');await owner.waitForFunction(()=>document.querySelector('#result').textContent.includes('3/30'));
