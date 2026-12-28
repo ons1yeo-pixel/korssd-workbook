@@ -15,7 +15,12 @@ async function stop(){if(server&&server.exitCode===null){const exited=new Promis
  assert.equal(await p.locator('#day-2 .route-stops li').count(),3);assert.equal(await p.locator('#day-2 .route-map svg').count(),1);
  assert.equal(await p.locator('#day-2 .visual-card').count(),5);assert.equal(await p.locator('#unit-kiyomizu .visual-structure svg').count(),1);
  assert.match(await p.locator('#day-2 .route-map figcaption').innerText(),/실제 도로가 아님/);
- await p.locator('#day-2 .route-stops a[href="#unit-kiyomizu"]').click();assert.equal(new URL(p.url()).hash,'#unit-kiyomizu');
+ assert.equal(await p.locator('#day-2 svg a.route-pin').count(),3);
+ await p.locator('#day-2 svg a.route-pin[href="#unit-kiyomizu"] .route-dot').click();assert.equal(new URL(p.url()).hash,'#unit-kiyomizu');
+ await p.waitForFunction(()=>document.querySelector('#day-nav a[aria-current="location"]').hash==='#day-2');
+ assert.equal(await p.evaluate(()=>{const n=document.querySelector('#day-nav').getBoundingClientRect();return n.top>=-1&&n.top<10&&n.bottom<80}),true);
+ await p.locator('#day-nav a[href="#day-4"]').click();assert.equal(new URL(p.url()).hash,'#day-4');await p.waitForFunction(()=>document.querySelector('#day-nav a[aria-current="location"]').hash==='#day-4');
+ await p.locator('#day-nav a[href="#day-2"]').click();assert.equal(new URL(p.url()).hash,'#day-2');
  assert.equal(await p.evaluate(()=>[...document.querySelectorAll('.route-map,.route-map svg,.visual-card,.visual-card svg')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.width>0})),true);
  assert.equal(await p.locator('#day-2 .learning-panel').count(),5);assert.equal(await p.locator('#day-2 .fact-card').count(),15);assert.equal(await p.locator('#day-2 .quiz-block fieldset').count(),10);
  assert.equal(await p.locator('#day-2 .optional-questions').count(),5);assert.equal(await p.locator('#day-2 .optional-questions').first().getAttribute('open'),null);
