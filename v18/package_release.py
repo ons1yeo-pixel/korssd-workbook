@@ -10,9 +10,16 @@ def package(dest,result,approved_sha,head):
  verified(result,approved_sha,head)
  dest=Path(dest)
  if dest.exists():raise FileExistsError(dest)
- files=list(FIXED)+['v18/media/catalog.json','v18/rev9/app.mjs','v18/rev9/storage.mjs','v18/rev9/offline-client.mjs','v18/rev10/app.mjs','v18/rev10/storage.mjs','v18/rev10/offline-client.mjs','v18/rev11/app.mjs','v18/rev11/storage.mjs','v18/rev11/offline-client.mjs','v18/rev12/app.mjs','v18/rev12/storage.mjs','v18/rev12/offline-client.mjs']
+ files=list(FIXED)+['v18/media/catalog.json','v18/rev9/app.mjs','v18/rev9/storage.mjs','v18/rev9/offline-client.mjs','v18/rev10/app.mjs','v18/rev10/storage.mjs','v18/rev10/offline-client.mjs','v18/rev11/app.mjs','v18/rev11/storage.mjs','v18/rev11/offline-client.mjs','v18/rev12/app.mjs','v18/rev12/storage.mjs','v18/rev12/offline-client.mjs','v18/rev13/app.mjs','v18/rev13/storage.mjs','v18/rev13/offline-client.mjs']
  catalog=json.loads((ROOT/'v18/media/catalog.json').read_text(encoding='utf-8'))
  files.extend('v18/media/'+id+'.jpg' for id in sorted(catalog) if re.fullmatch('[a-z0-9-]+',id))
+ audio=json.loads((ROOT/'v18/media/audio-catalog.json').read_text(encoding='utf-8'))
+ files.append('v18/media/audio-catalog.json')
+ for id,meta in audio.items():
+  if not re.fullmatch('[a-z0-9-]+',id):raise ValueError('invalid audio id')
+  path='v18/media/audio/'+id+'.mp3'
+  if hashlib.sha256((ROOT/path).read_bytes()).hexdigest()!=meta['sha256']:raise ValueError('audio digest mismatch')
+  files.append(path)
  for cfg in sorted((ROOT/'v18/projects').glob('*/project.json')):
   data=json.loads(cfg.read_text(encoding='utf-8'))
   if data.get('demo') is not True or cfg.parent.name!=data.get('id'):raise ValueError('non-synthetic project excluded')

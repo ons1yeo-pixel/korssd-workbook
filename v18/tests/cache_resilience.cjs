@@ -1,7 +1,7 @@
 const playwright=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(__dirname,'../..'),engine=process.env.BROWSER||'chromium',port=18793,base='http://127.0.0.1:'+port,url=base+'/v18/projects/kansai-study-demo/';
 let degraded=false,failedRequests=0;
-const types={'.html':'text/html; charset=utf-8','.json':'application/json; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.css':'text/css'};
+const types={'.html':'text/html; charset=utf-8','.json':'application/json; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.mp3':'audio/mpeg','.css':'text/css'};
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,base).pathname;if(req.method!=='GET'||!pathname.startsWith('/v18/')||pathname.includes('..')){res.writeHead(404);return res.end()}
  if(pathname.startsWith('/v18/api/')){res.writeHead(404);return res.end()}

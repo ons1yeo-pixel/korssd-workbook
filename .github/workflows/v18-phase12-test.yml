@@ -1,4 +1,4 @@
-name: V1.8 phase 1-12 quality gate (no deployment)
+name: V1.8 phase 1-13 quality gate (no deployment)
 on:
   push:
     branches: [feature/korssd-v1-8-phase1-2]
@@ -45,6 +45,7 @@ jobs:
       - run: node v18/tests/content.cjs
       - run: node v18/tests/phase9.cjs
       - run: node v18/tests/cache_resilience.cjs
+      - run: node v18/tests/learning_outcomes.cjs
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

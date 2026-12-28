@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from http.cookies import SimpleCookie
 import auth as access
 import survey
-from project_schema import validate_project,project_id,generate,media_catalog
+from project_schema import validate_project,project_id,generate,media_catalog,audio_catalog
 ROOT=Path(__file__).resolve().parent
 DB=os.environ.get('KORSSD_DB',str(ROOT/'demo.sqlite'))
 RUNTIME=Path(os.environ.get('KORSSD_PROJECTS_DIR',str(ROOT/'runtime'/'projects'))).resolve()
@@ -115,9 +115,9 @@ class Handler(SimpleHTTPRequestHandler):
     folder=project_dir(matched.group(1));name=matched.group(2) or 'index.html'
     return self.raw_reply(200,(folder/name).read_bytes(),'text/html; charset=utf-8' if name.endswith('html') else 'application/json; charset=utf-8')
    except (ValueError,OSError):return self.reply(404,{'error':'project'})
-  if path=='/v18/media/catalog.json' or (re.fullmatch(r'/v18/media/[a-z0-9-]+\.jpg',path) and path.rsplit('/',1)[-1][:-4] in media_catalog()):
+  if path in ('/v18/media/catalog.json','/v18/media/audio-catalog.json') or (re.fullmatch(r'/v18/media/audio/[a-z0-9-]+\.mp3',path) and path.rsplit('/',1)[-1][:-4] in audio_catalog()) or (re.fullmatch(r'/v18/media/[a-z0-9-]+\.jpg',path) and path.rsplit('/',1)[-1][:-4] in media_catalog()):
    return super().do_GET()
-  if path in ('/v18/rev9/app.mjs','/v18/rev9/storage.mjs','/v18/rev9/offline-client.mjs','/v18/rev10/app.mjs','/v18/rev10/storage.mjs','/v18/rev10/offline-client.mjs','/v18/rev11/app.mjs','/v18/rev11/storage.mjs','/v18/rev11/offline-client.mjs','/v18/rev12/app.mjs','/v18/rev12/storage.mjs','/v18/rev12/offline-client.mjs'):return super().do_GET()
+  if path in ('/v18/rev9/app.mjs','/v18/rev9/storage.mjs','/v18/rev9/offline-client.mjs','/v18/rev10/app.mjs','/v18/rev10/storage.mjs','/v18/rev10/offline-client.mjs','/v18/rev11/app.mjs','/v18/rev11/storage.mjs','/v18/rev11/offline-client.mjs','/v18/rev12/app.mjs','/v18/rev12/storage.mjs','/v18/rev12/offline-client.mjs','/v18/rev13/app.mjs','/v18/rev13/storage.mjs','/v18/rev13/offline-client.mjs'):return super().do_GET()
   if path in ('/','/index.html','/v1.6.html','/app.js','/style.css','/qrcode.js','/v18/','/v18/index.html','/v18/admin.html','/v18/storage.mjs','/v18/archive.mjs','/v18/app.mjs','/v18/creator.html','/v18/creator.css','/v18/creator.mjs','/v18/auth-ui.mjs','/v18/admin.mjs','/v18/report.mjs','/v18/sw.js','/v18/offline.html','/v18/offline-client.mjs'):
    return super().do_GET()
   return self.reply(404,{'error':'not found'})
@@ -131,7 +131,7 @@ class Handler(SimpleHTTPRequestHandler):
   try:
    if self.headers.get_content_type()!='application/json':raise ValueError('JSON만 허용')
    size=int(self.headers.get('Content-Length',0))
-   if not 0<size<=(100000 if path=='/v18/api/projects' else 4096):raise ValueError('입력 크기')
+   if not 0<size<=(500000 if path=='/v18/api/projects' else 4096):raise ValueError('입력 크기')
    d=json.loads(self.rfile.read(size))
    if not isinstance(d,dict):raise ValueError('invalid')
    if path=='/v18/api/login':

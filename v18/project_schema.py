@@ -1,5 +1,5 @@
 """Strict, local-only project data validation and atomic project generation."""
-import json,re,shutil,tempfile,os,threading
+import json,re,shutil,tempfile,os,threading,hashlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 ID_RE=re.compile(r'^[a-z0-9][a-z0-9-]{0,63}$')
@@ -9,6 +9,29 @@ LOCK=threading.Lock()
 MAX_LESSONS=60
 PHASES={'prepare','experience','reflect','insight','growth'}
 def media_catalog():return json.loads((ROOT/'media'/'catalog.json').read_text(encoding='utf-8'))
+def audio_catalog():return json.loads((ROOT/'media'/'audio-catalog.json').read_text(encoding='utf-8'))
+def narration_card(d):
+ if not isinstance(d,dict) or set(d)!={'id','title','transcript','seconds'}:raise ValueError('음성해설 구성')
+ aid=project_id(d['id']);transcript=text(d['transcript'],'음성 원고',2200)
+ seconds=number(d['seconds'],'해설 재생시간',15,600)
+ meta=audio_catalog().get(aid)
+ if not meta or meta.get('seconds')!=seconds or meta.get('transcript_sha256')!=hashlib.sha256(transcript.encode()).hexdigest():raise ValueError('음성과 원고 불일치')
+ return {'id':aid,'title':text(d['title'],'해설 제목',100),'transcript':transcript,'seconds':seconds}
+ASSESSMENT_DOMAINS={'culture','science','safety','citizenship'}
+def assessment_card(d,valid_ids):
+ if not isinstance(d,dict) or set(d)!={'id','questions'}:raise ValueError('사전사후 진단')
+ qs=d['questions']
+ if not isinstance(qs,list) or not 4<=len(qs)<=12:raise ValueError('진단 문항 수')
+ out=[]
+ for q in qs:
+  if not isinstance(q,dict) or set(q)!={'id','domain','unit','prompt','options','correct','explanation'} or q['domain'] not in ASSESSMENT_DOMAINS or q['unit'] not in valid_ids:raise ValueError('진단 문항')
+  opts=q['options']
+  if not isinstance(opts,list) or not 2<=len(opts)<=5:raise ValueError('진단 선택지')
+  opts=[text(x,'진단 선택지',220) for x in opts]
+  if len(set(opts))!=len(opts):raise ValueError('진단 선택지 중복')
+  out.append({'id':project_id(q['id']),'domain':q['domain'],'unit':project_id(q['unit']),'prompt':text(q['prompt'],'진단 질문',350),'options':opts,'correct':number(q['correct'],'정답',0,len(opts)-1),'explanation':text(q['explanation'],'진단 해설',500)})
+ if len({q['id'] for q in out})!=len(out):raise ValueError('진단 ID 중복')
+ return {'id':project_id(d['id']),'questions':out}
 def number(v,field,lo,hi):
  if type(v) is not int or not lo<=v<=hi:raise ValueError(field)
  return v
@@ -87,7 +110,7 @@ def learning_card(d):
  return r
 def validate_project(p,legacy=False):
  if not isinstance(p,dict):raise ValueError('사업정보')
- allowed={'id','title','participants','lessons','type','year','unit','period','objective','meeting','safety','schedule','demo','schema_version','days'}
+ allowed={'id','title','participants','lessons','type','year','unit','period','objective','meeting','safety','schedule','demo','schema_version','days','assessment'}
  if set(p)-allowed:raise ValueError('지원하지 않는 필드')
  if not legacy and (p.get('demo') is not True or p.get('schema_version')!=18):raise ValueError('가상 시연 확인')
  result={'schema_version':18,'demo':True,'id':project_id(p.get('id')),'title':text(p.get('title'),'사업명',120)}
@@ -138,16 +161,18 @@ def validate_project(p,legacy=False):
   if not isinstance(days,list) or not 1<=len(days)<=30:raise ValueError('일차 구성')
   result['days']=[]
   for i,d in enumerate(days,1):
-   if not isinstance(d,dict) or set(d)-{'day','title','focus','safety','route'} or not {'day','title','focus','safety'}<=set(d) or type(d['day']) is not int or d['day']!=i:raise ValueError('일차 순서')
+   if not isinstance(d,dict) or set(d)-{'day','title','focus','safety','route','narration'} or not {'day','title','focus','safety'}<=set(d) or type(d['day']) is not int or d['day']!=i:raise ValueError('일차 순서')
    result['days'].append({'day':i,'title':text(d['title'],'일차 제목',100),'focus':text(d['focus'],'일차 목표',300),'safety':text(d['safety'],'일차 안전',600)})
    if 'route' in d:
     route=route_card(d['route'])
     valid_ids={l.get('id') for l in result['lessons'] if l.get('day')==i}
     if any('unit' in x and x['unit'] not in valid_ids for x in route['points']):raise ValueError('지도 활동 일차 불일치')
     result['days'][-1]['route']=route
+   if 'narration' in d:result['days'][-1]['narration']=narration_card(d['narration'])
   for l in result['lessons']:
    if 'day' not in l or l['day']>len(days):raise ValueError('활동 일차 불일치')
   if set(l['day'] for l in result['lessons'] if l['day'])!=set(range(1,len(days)+1)):raise ValueError('일차별 활동 누락')
+ if 'assessment' in p:result['assessment']=assessment_card(p['assessment'],set(keys))
  schedule=p.get('schedule',[])
  if not isinstance(schedule,list) or len(schedule)>50:raise ValueError('일정')
  result['schedule']=[]
