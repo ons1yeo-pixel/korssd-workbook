@@ -3,6 +3,8 @@ export const DB_NAME='korssd-v18-vault',STORE='vault',KEY='state',EMPTY=()=>({ve
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const str=x=>typeof x==='string';
 const sequence=(a,test,n)=>Array.isArray(a)&&a.length===n&&a.every(test);
+const metricKeys=['learning','safety','cooperation','citizenship'];
+const metrics=x=>plain(x)&&Object.keys(x).length===4&&metricKeys.every(k=>Number.isInteger(x[k])&&x[k]>=1&&x[k]<=5);
 const int=x=>Number.isSafeInteger(x)&&x>=0;
 const clone=x=>JSON.parse(JSON.stringify(x));
 const canon=x=>Array.isArray(x)?'['+x.map(canon).join(',')+']':plain(x)?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':JSON.stringify(x);
@@ -10,12 +12,16 @@ const idOK=x=>str(x)&&/^[a-z0-9][a-z0-9-]{0,99}$/.test(x);
 const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
 export function validateRecord(r){
  if(!plain(r)||!plain(r.project)||!str(r.project.title)||!r.project.title.trim()||!Array.isArray(r.project.lessons)||r.project.lessons.length<3||r.project.lessons.length>60||!r.project.lessons.every(l=>plain(l)&&str(l.title)&&l.title.trim()&&str(l.question)&&l.question.trim()&&(l.body===undefined||str(l.body)))||!sequence(r.notes,str,r.project.lessons.length)||!sequence(r.done,x=>typeof x==='boolean',r.project.lessons.length)||!str(r.reflection)||!plain(r.rows))throw Error('잘못된 학습 기록');
- for(const [k,v] of Object.entries(r.rows))if(!/^(local|demo([0-9]|1[0-9]|2[0-8]))$/.test(k)||!plain(v)||![1,2,3].includes(v.team)||![1,2,3,4,5].includes(v.score))throw Error('잘못된 응답 기록');
+ if(r.answers!==undefined){
+  const available=new Set(r.project.lessons.flatMap(l=>(Array.isArray(l.extra_questions)?l.extra_questions:[]).map(q=>l.id+':'+q.id)));
+  if(!plain(r.answers)||Object.keys(r.answers).length>300||Object.entries(r.answers).some(([k,v])=>!available.has(k)||!str(v)||v.length>5000))throw Error('잘못된 심화 학습 기록');
+ }
+ for(const [k,v] of Object.entries(r.rows))if(!/^(local|demo([0-9]|1[0-9]|2[0-8]))$/.test(k)||!plain(v)||![1,2,3].includes(v.team)||![1,2,3,4,5].includes(v.score)||(v.outcomes!==undefined&&!metrics(v.outcomes)))throw Error('잘못된 응답 기록');
  if(![r.saved,r.answered].every(x=>x===undefined||int(x)))throw Error('잘못된 저장 시각');
  if(r.sync!==undefined){
   const s=r.sync;
   if(!plain(s)||!str(s.device)||!int(s.revision)||!(s.pending===null||plain(s.pending)))throw Error('잘못된 동기화 기록');
-  if(s.pending!==null&&(!idOK(s.pending.project)||s.pending.device!==s.device||s.pending.revision!==s.revision||![1,2,3,4,5].includes(s.pending.score)||![1,2,3].includes(s.pending.team)))throw Error('잘못된 대기 응답');
+  if(s.pending!==null&&(!idOK(s.pending.project)||s.pending.device!==s.device||s.pending.revision!==s.revision||![1,2,3,4,5].includes(s.pending.score)||![1,2,3].includes(s.pending.team)||(s.pending.outcomes!==undefined&&!metrics(s.pending.outcomes))))throw Error('잘못된 대기 응답');
  }
  return clone(r);
 }
