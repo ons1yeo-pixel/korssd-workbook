@@ -1,10 +1,10 @@
-import {readVault,importLegacy,restore,downloadJSON,updateBook} from './rev9/storage.mjs';
+import {readVault,importLegacy,restore,downloadJSON,updateBook} from './rev10/storage.mjs';
 const $=id=>document.getElementById(id), status=msg=>$('status').textContent=msg;
 async function show(){
  const v=await readVault(),ul=$('books');ul.replaceChildren();
  for(const b of Object.values(v.books)){
   const li=document.createElement('li'),details=document.createElement('details'),summary=document.createElement('summary'),area=document.createElement('pre'),button=document.createElement('button');
-  summary.textContent=b.record.project.title+' · '+b.source;area.textContent=JSON.stringify({notes:b.record.notes,answers:b.record.answers,done:b.record.done,reflection:b.record.reflection,rows:b.record.rows},null,2);area.style.whiteSpace='pre-wrap';area.style.overflowWrap='anywhere';
+  summary.textContent=b.record.project.title+' · '+b.source;area.textContent=JSON.stringify({notes:b.record.notes,answers:b.record.answers,quiz_answers:b.record.quiz_answers,done:b.record.done,reflection:b.record.reflection,rows:b.record.rows},null,2);area.style.whiteSpace='pre-wrap';area.style.overflowWrap='anywhere';
   button.textContent='이 기록 백업';button.onclick=()=>downloadJSON('korssd-record-'+b.id+'.json',{version:18,revision:0,books:{[b.id]:b},imported:[]});details.append(summary,area,button);li.append(details);ul.append(li);
  }
  if(!Object.keys(v.books).length)ul.textContent='보관된 기록 없음';
