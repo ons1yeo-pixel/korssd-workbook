@@ -18,9 +18,9 @@ const base='https://ons1yeo-pixel.github.io/korssd-workbook/',url=base+'v18/proj
  await page.locator('#day-2').scrollIntoViewIfNeeded();await page.screenshot({path:'public-test-results/'+engine+'-kyoto.png'});
  await page.goto(base+'v18/projects/germany/');await page.waitForSelector('#lessons textarea');assert.match(await page.innerText('#title'),/독일 문학기행/);assert.equal(await page.locator('#lessons textarea').count(),3);assert.equal(await page.inputValue('#reflection'),'');
  await page.goto(url);await page.waitForSelector('#lessons textarea');assert.equal(await page.inputValue('#activity-note-17'),'마지막 활동 합성 기록');assert.equal(await page.inputValue('#extra-note-17-1'),'심화 실천 합성 기록');assert.match(await page.locator('#quiz-feedback-arashiyama-bridge-bridge-place').innerText(),/정답입니다/);assert.equal(await page.inputValue('#outcome-learning'),'5');
- await page.screenshot({path:'public-test-results/'+engine+'-mobile.png',fullPage:true});
+ await page.locator('#unit-arashiyama-bridge').scrollIntoViewIfNeeded();await page.screenshot({path:'public-test-results/'+engine+'-mobile.png'});await page.locator('#quiz-arashiyama-bridge-bridge-place-1').scrollIntoViewIfNeeded();await page.screenshot({path:'public-test-results/'+engine+'-quiz.png'});
  await page.goto(base+'v18/admin.html');await page.waitForFunction(()=>document.querySelector('#auth-state').textContent.includes('정적 시연'));assert.equal(await page.isDisabled('#load'),true);assert.equal(await page.isDisabled('#report'),true);
  assert.deepEqual(writes,[]);assert.deepEqual(external,[]);
  console.log('PASS actual '+engine+': public HTTPS V1.7 and V1.8, decoded QR target, 375px participant, local save/reload, offline cache prepared, admin disabled, no network writes/external requests');
- }catch(e){console.error(e);process.exitCode=1;if(browser){fs.mkdirSync('public-test-results',{recursive:true});for(const c of browser.contexts())for(const p of c.pages())await p.screenshot({path:'public-test-results/'+engine+'-failure.png',fullPage:true}).catch(()=>{})}}
+ }catch(e){console.error(e);process.exitCode=1;if(browser){fs.mkdirSync('public-test-results',{recursive:true});for(const c of browser.contexts())for(const p of c.pages())await p.screenshot({path:'public-test-results/'+engine+'-failure.png'}).catch(()=>{})}}
  finally{if(browser)await browser.close()}})()
