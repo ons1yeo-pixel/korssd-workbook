@@ -1,0 +1,40 @@
+import {getOrCreate,updateBook,downloadJSON,readVault} from './storage.mjs';
+const $=id=>document.getElementById(id),msg=t=>$('status').textContent=t;
+const p=await fetch('project.json').then(r=>{if(!r.ok)throw Error('사업정보 불러오기 실패');return r.json()});
+let server=false;try{const r=await fetch('../../api/mode',{cache:'no-store'});server=r.ok&&(await r.json()).mode==='local-demo'}catch{}
+$('title').textContent='KORSSD V1.8 · '+p.title;$('mode').textContent=server?'로컬 서버 실증':'정적 시연 · 기기 내 저장만';
+let book,draft;
+try{({book}=await getOrCreate(p.id,p));draft=structuredClone(book.record)}catch(e){msg('읽기 실패 · 원본 보호 · '+e.message);throw e}
+let scheduled=Promise.resolve(),blocked=false,dirty=false;
+function save(label='자동'){
+ dirty=true;
+ const task=async()=>{
+  if(blocked)return false;
+  try{const staged=structuredClone(draft);staged.saved=Date.now();book=await updateBook(book.id,book.revision,staged);dirty=false;msg(label+' 저장 성공 · '+new Date(staged.saved).toLocaleString());return true}
+  catch(e){if(e.message==='CONFLICT')blocked=true;msg('저장 실패 · '+(blocked?'다른 탭에서 기록 변경. 현재 입력 백업 후 새로고침':'다른 기록은 유지됨')+' · '+e.message);return false}
+ };
+ scheduled=scheduled.then(task,task);return scheduled;
+}
+p.lessons.forEach((l,i)=>{const sec=document.createElement('section'),h=document.createElement('h2'),q=document.createElement('p'),a=document.createElement('textarea'),c=document.createElement('input');h.textContent=l.title;q.textContent=l.question;a.value=draft.notes[i];a.oninput=()=>{draft.notes[i]=a.value;save()};c.type='checkbox';c.checked=draft.done[i];c.onchange=()=>{draft.done[i]=c.checked;save()};sec.append(h,q,a,c,' 학습 완료');$('lessons').append(sec)});
+$('reflection').value=draft.reflection;$('reflection').oninput=e=>{draft.reflection=e.target.value;save()};$('save').onclick=()=>save('수동');
+if(draft.rows.local){$('score').value=draft.rows.local.score;$('team').value=draft.rows.local.team}
+let busy=false;
+async function sync(){
+ await scheduled;if(!server||busy||blocked||!draft.sync?.pending)return;busy=true;
+ const sent=structuredClone(draft.sync.pending);
+ try{
+  const r=await fetch('../../api/response',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sent)});
+  if(r.status===409){$('response').textContent='서버 충돌 · 원본 유지, 백업 후 관리자 확인';return}
+  if(!r.ok)throw Error('HTTP '+r.status);
+  if(JSON.stringify(draft.sync.pending)===JSON.stringify(sent)){draft.sync.pending=null;if(await save('동기화'))$('response').textContent='서버 저장 성공';else draft.sync.pending=sent}
+ }catch{$('response').textContent='동기화 대기 · 연결 복구 후 재시도'}finally{busy=false}
+}
+$('submit').onclick=async()=>{
+ const score=Number($('score').value),team=Number($('team').value);
+ if(![1,2,3,4,5].includes(score)||![1,2,3].includes(team))return;
+ draft.rows.local={score,team};draft.answered=Date.now();
+ if(server){draft.sync??={device:crypto.randomUUID(),revision:0,pending:null};draft.sync.revision++;draft.sync.pending={project:p.id,device:draft.sync.device,score,team,revision:draft.sync.revision}}
+ if(await save('응답')){$('response').textContent=server?'동기화 대기':'기기 내 응답 저장 성공';sync()}
+};
+$('backup').onclick=()=>downloadJSON('KORSSD-current-draft.json',{version:18,revision:0,books:{[book.id]:{...book,record:draft}},imported:[]});
+window.addEventListener('online',sync);setInterval(sync,5000);sync();

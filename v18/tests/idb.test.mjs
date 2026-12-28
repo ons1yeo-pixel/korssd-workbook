@@ -1,0 +1,21 @@
+import 'fake-indexeddb/auto';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readVault,importLegacy,restore,compareAndSwap,updateBook,getOrCreate,freshRecord,legacyBooks} from '../storage.mjs';
+const memory=new Map();globalThis.localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)};
+const project={title:'합성',lessons:Array.from({length:3},()=>({title:'T',body:'B',question:'Q'}))};
+const legacy={...freshRecord(project),notes:['가상','',''],reflection:'구버전',rows:{local:{team:1,score:5}}};
+test('migration idempotent, origin untouched; transactional conflict; recovery preserves both',async()=>{
+ const v16=JSON.stringify(legacy),v17=JSON.stringify({version:17,active:0,books:[legacy,{...legacy,reflection:'별도 사업'}]});memory.set('korssd16demo',v16);memory.set('korssd17demo',v17);
+ const r=await importLegacy();assert.equal(r.added,2);assert.equal((await importLegacy()).added,0);
+ assert.equal(memory.get('korssd16demo'),v16);assert.equal(memory.get('korssd17demo'),v17);
+ const {book}=await getOrCreate('new-demo',project),a={...book.record,reflection:'탭 A'},b={...book.record,reflection:'탭 B'};
+ const settled=await Promise.allSettled([updateBook(book.id,book.revision,a),updateBook(book.id,book.revision,b)]);
+ assert.equal(settled.filter(x=>x.status==='fulfilled').length,1);assert.equal(settled.filter(x=>x.status==='rejected').length,1);
+ const before=await readVault();assert.equal(Object.keys(before.books).length,3);
+ const current=before.books[book.id];const losing=current.record.reflection==='탭 A'?b:a;
+ const other={version:18,revision:0,books:{[book.id]:{...book,record:losing}},imported:[]};const rr=await restore(JSON.stringify(other));assert.equal(rr.conflicts,1);
+ const after=await readVault();assert.equal(after.books[book.id].record.reflection,current.record.reflection);assert.equal(Object.values(after.books).filter(e=>e.id.startsWith('recovered-')).length,1);
+ await assert.rejects(()=>restore('{}'));assert.deepEqual(await readVault(),after);
+ const bad=JSON.stringify({...legacy,notes:[]});memory.set('korssd16demo',bad);const badResult=await importLegacy();assert.equal(badResult.errors.length,1);assert.equal(memory.get('korssd16demo'),bad);assert.deepEqual(await readVault(),after);
+});
