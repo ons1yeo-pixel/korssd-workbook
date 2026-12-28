@@ -1,0 +1,28 @@
+{
+ "schema_version":18,"demo":true,"id":"kansai-study-demo","title":"간사이, 안전한 여정과 세계시민으로의 성장 과정","type":"overseas","year":2027,"participants":30,"unit":"person","period":"3박 4일 · 합성 시연 일정","objective":"고베의 방재와 회복, 교토의 자연·건축·문학, 오사카의 도시문화와 자율체험을 연결해 세계시민성·안전의식·협력 역량을 키운다. 경험에서 성찰, 통찰, 성장으로 이어지는 교육형 워크북이다.","meeting":"공개 시연용 가상 일정·인원입니다. 집결 시간, 항공편, 숙박·식당, 개별 연락처 및 실제 단체 정보는 포함하지 않으며 현장 안내로 확정합니다. 준비물: 여권, 편한 신발, 물병, 우의, 충전기, 개인 복용약(담당자 안내).","safety":"조별 이동·집결 인원 점검. 차량 탑승 시 안전벨트, 식사 전 알레르기·식단은 인솔자에게 확인, 객실 입실 후 비상구 확인. 낯선 곳에서 혼자 벗어나지 않고 긴급 시 인솔자에게 즉시 알린다. 일본 경찰 110 / 화재·구급 119. 정확한 연락망과 대피 장소는 출발 전 확정한다. 실제 개인정보·얼굴 사진을 입력하지 말 것.","bank":"kansai","before":["prepare-culture","prepare-safety"],
+ "days":[
+  {"day":1,"title":"고베 | 회복과 방재","focus":"항구도시·재난 기억·공동체 안전","safety":"공항·항구 혼잡 구역에서 조원 확인. 수변 난간 너머 접근 금지, 재난경보 시 현장 안내를 따른다.","stops":[
+    {"time":"이른 아침","activity":"집결, 김해공항 출국 → 간사이공항 입국","activities":[]},
+    {"time":"점심 무렵","activity":"고베 이동·중식·하버랜드","activities":["kobe-harbor"]},
+    {"time":"오후","activity":"메리켄파크·고베항 지진 메모리얼파크","activities":["kobe-memory"]},
+    {"time":"오후","activity":"사람과 방재센터 견학","activities":["kobe-dri"]},
+    {"time":"저녁","activity":"오사카 이동·석식·호텔 휴식","activities":["kobe-reflect"]}]},
+  {"day":2,"title":"교토 | 자연·문화유산·문학","focus":"보존과 문화적 정체성","safety":"대나무 숲길·사찰 계단·좁은 상점거리에서 앞사람과 간격 유지. 종교시설과 대학의 안내를 따른다.","stops":[
+    {"time":"아침","activity":"호텔 조식·아라시야마 이동","activities":[]},
+    {"time":"오전","activity":"도게츠쿄·노노미야 신사·치쿠린(대나무 숲길)","activities":["arashiyama-bridge","arashiyama-bamboo"]},
+    {"time":"점심","activity":"중식·교토 히가시야마 이동","activities":[]},
+    {"time":"오후","activity":"기요미즈데라(청수사)·산넨자카·니넨자카","activities":["kiyomizu"]},
+    {"time":"오후","activity":"도시샤대학 캠퍼스·윤동주 및 정지용 시비","activities":["doshisha"]},
+    {"time":"저녁","activity":"오사카 이동·한식 석식·휴식","activities":["kyoto-reflect"]}]},
+  {"day":3,"title":"오사카 USJ | 자율체험과 협력","focus":"공간 설계·합리적 선택·팀 책임","safety":"이용 제한을 지키고 조별 행동, 지정 집결, 중간 휴식·수분 섭취. 연락 수단과 비상 대응을 출발 전 확인한다.","stops":[
+    {"time":"아침","activity":"호텔 조식·Universal Studios Japan 이동·입장","activities":[]},
+    {"time":"오전~오후","activity":"USJ 조별 자율체험·공간 탐구","activities":["usj-design"]},
+    {"time":"점심·저녁","activity":"밀쿠폰 자유식·조별 시간과 예산 관리","activities":["usj-team"]},
+    {"time":"저녁","activity":"최종 집결·호텔 복귀·성찰","activities":["usj-reflect"]}]},
+  {"day":4,"title":"오사카 | 역사와 도시문화","focus":"역사 경관·생활 변화·세계시민 실천","safety":"성벽·수로 접근 제한 준수. 상점거리에서 조별 이동. 공항·귀국 이동의 집결과 수하물 안내를 우선한다.","stops":[
+    {"time":"아침","activity":"호텔 조식·체크아웃","activities":[]},
+    {"time":"오전","activity":"오사카성(천수각 내부 제외)·주택박물관 또는 시립과학관","activities":["osaka-castle","osaka-museum"]},
+    {"time":"점심~오후","activity":"중식·도톤보리·신사이바시 탐구","activities":["osaka-dotonbori"]},
+    {"time":"오후~저녁","activity":"간사이공항 이동·간편식·출국수속·김해 입국·귀교","activities":["growth"]}]}
+ ]
+}

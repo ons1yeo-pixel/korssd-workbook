@@ -10,7 +10,9 @@ def package(dest,result,approved_sha,head):
  verified(result,approved_sha,head)
  dest=Path(dest)
  if dest.exists():raise FileExistsError(dest)
- files=list(FIXED)
+ files=list(FIXED)+['v18/media/catalog.json']
+ catalog=json.loads((ROOT/'v18/media/catalog.json').read_text(encoding='utf-8'))
+ files.extend('v18/media/'+id+'.jpg' for id in sorted(catalog) if re.fullmatch('[a-z0-9-]+',id))
  for cfg in sorted((ROOT/'v18/projects').glob('*/project.json')):
   data=json.loads(cfg.read_text(encoding='utf-8'))
   if data.get('demo') is not True or cfg.parent.name!=data.get('id'):raise ValueError('non-synthetic project excluded')

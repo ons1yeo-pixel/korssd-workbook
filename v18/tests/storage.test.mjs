@@ -29,3 +29,11 @@ test('backup removes anonymous response credential while preserving queued recor
  v.books.demo={id:'demo',source:'test',revision:0,record:r};const exported=backupSafe(v);
  assert.equal(exported.books.demo.record.sync.pending.invite,undefined);assert.equal(exported.books.demo.record.sync.pending.needsInvite,true);assert.equal(v.books.demo.record.sync.pending.invite,'synthetic-do-not-export');
 });
+test('multi-day 18-activity records preserve final note, completion and backup; reject mismatches',async()=>{
+ const rich={title:'4일차 합성',lessons:Array.from({length:18},(_,i)=>({id:'l-'+i,title:'L'+i,body:'B',question:'Q'}))};
+ const r=freshRecord(rich);assert.equal(r.notes.length,18);r.notes[17]='마지막 활동';r.done[17]=true;
+ const b={id:'kansai-study-demo',record:r,source:'test',revision:0};
+ const v=(await mergeBooks(EMPTY(),[b])).vault,restored=await parseBackup(JSON.stringify(v));
+ assert.equal(restored[0].record.notes[17],'마지막 활동');assert.equal(restored[0].record.done[17],true);
+ assert.throws(()=>validateRecord({...r,notes:['','','']}));await assert.rejects(()=>legacyBooks(r,16));
+});

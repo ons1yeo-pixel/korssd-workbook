@@ -8,11 +8,15 @@ function modeLabel(){$('mode').textContent=server?(online?'로컬 서버 실증'
 modeLabel();
 if(p.period||p.objective||p.meeting||p.safety||p.schedule?.length){
  $('project-details').hidden=false;$('project-meta').textContent=[p.year,p.period,p.participants+(p.unit==='family'?'가족':'명')].filter(Boolean).join(' · ');
- $('project-objective').textContent=p.objective||'';$('project-meeting').textContent=p.meeting||'';$('project-safety').textContent=p.safety||'';
- for(const item of p.schedule||[]){const li=document.createElement('li');li.textContent=item.time+' · '+item.activity;$('project-schedule').append(li)}
+ $('project-objective').textContent=p.objective||'';$('project-meeting').textContent=p.meeting||'';$('project-safety').textContent=p.safety||'';if(p.days&&$('project-schedule-heading')){$('project-schedule-heading').hidden=true;$('project-schedule').hidden=true}
+ for(const item of (p.days?[]:p.schedule)||[]){const li=document.createElement('li');li.textContent=item.time+' · '+item.activity;$('project-schedule').append(li)}
 }
 let book,draft;
 try{({book}=await getOrCreate(p.id,p));draft=structuredClone(book.record)}catch(e){msg('읽기 실패 · 원본 보호 · '+e.message);throw e}
+// Do not assign prior answers to different lessons when a published definition changes.
+if(book.record.project.lessons.length!==p.lessons.length||book.record.project.lessons.some((l,i)=>(l.id||l.title)!==(p.lessons[i].id||p.lessons[i].title))){
+ msg('사업 활동 구성이 변경되었습니다. 기존 기록은 보관함에서 안전하게 백업하세요.');$('save').disabled=true;$('submit').disabled=true;throw Error('project revision mismatch')
+}
 let scheduled=Promise.resolve(),blocked=false;
 const dateText=t=>new Date(t).toLocaleString();
 // A previously cached pre-v6 HTML may briefly coexist with a newer shell.
@@ -30,7 +34,43 @@ function save(label='자동',target='learning'){
  };
  scheduled=scheduled.then(task,task);return scheduled;
 }
-p.lessons.forEach((l,i)=>{const sec=document.createElement('section'),h=document.createElement('h2'),q=document.createElement('p'),a=document.createElement('textarea'),c=document.createElement('input');h.textContent=l.title==='성찰'?'활동별 성찰':l.title;q.textContent=l.question;a.value=draft.notes[i];a.oninput=()=>{draft.notes[i]=a.value;save()};c.type='checkbox';c.checked=draft.done[i];c.onchange=()=>{draft.done[i]=c.checked;save()};const body=document.createElement('p');body.textContent=l.body||'';sec.append(h,body,q,a,c,' 학습 완료');$('lessons').append(sec)});
+const phases={prepare:'사전학습',experience:'경험·현장탐구',reflect:'성찰',insight:'통찰',growth:'성장·실천'};
+const make=(tag,content,cls)=>{const el=document.createElement(tag);if(content!==undefined)el.textContent=content;if(cls)el.className=cls;return el};
+function link(url,label){
+ try{const u=new URL(url);if(u.protocol!=='https:')return make('span',label);const a=make('a',label);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a}catch{return make('span',label)}
+}
+const media=p.lessons.some(l=>l.photo)?await fetch('../../media/catalog.json').then(r=>r.ok?r.json():{}).catch(()=>({})):{};
+function progress(){if(!$('progress'))return;const n=draft.done.filter(Boolean).length;$('progress').max=p.lessons.length;$('progress').value=n;$('progress-label').textContent=n+' / '+p.lessons.length+' 활동 완료 · '+Math.round(100*n/p.lessons.length)+'%'}
+const groups=new Map();
+if(p.days&&$('overview')){
+ $('overview').hidden=false;
+ const all=[{day:0,title:'출발 전 | 사전학습',focus:'여행 준비와 탐구 질문',safety:''},...p.days];
+ for(const d of all){
+  const group=make('div');group.id='day-'+d.day;const head=make('div',undefined,'day-head');head.append(make('h2',d.day===0?d.title:d.day+'일차 · '+d.title),make('p',d.focus));
+  if(d.safety)head.append(make('p','안전 포인트 · '+d.safety,'safety'));
+  const rows=(p.schedule||[]).filter(x=>x.day===d.day);
+  if(rows.length){const ul=make('ul');for(const row of rows){const li=make('li');li.append(make('strong',row.time+' · '),document.createTextNode(row.activity));ul.append(li)}head.append(ul)}
+  group.append(head);$('lessons').append(group);groups.set(d.day,group);
+  const a=make('a',d.day===0?'출발 전':d.day+'일차');a.href='#day-'+d.day;$('day-nav').append(a)
+ }
+ progress();
+}
+p.lessons.forEach((l,i)=>{
+ const sec=make('section',undefined,'lesson-card'),h=make('h2',l.title==='성찰'?'활동별 성찰':l.title),q=make('label',l.question),a=make('textarea'),c=make('input');
+ if(l.phase)sec.append(make('span',phases[l.phase]||'학습','badge'));
+ sec.append(h);
+ const credit=media[l.photo];if(credit&&/^[a-z0-9-]+$/.test(l.photo)){
+  const fig=make('figure'),img=make('img');img.src='../../media/'+l.photo+'.jpg';img.alt=credit.alt;img.loading='lazy';img.decoding='async';
+  const cap=make('figcaption');cap.append(link(credit.page,credit.title.replace(/^File:/,'')),' · '+credit.artist+' · ',link(credit.license_url,credit.license),' · '+credit.changes);fig.append(img,cap);sec.append(fig)
+ }
+ sec.append(make('p',l.body||''));
+ if(l.mission)sec.append(make('p','현장 미션 · '+l.mission,'mission'));
+ if(l.source){const source=make('p',undefined,'hint');source.append(link(l.source,'공식 학습 출처 ↗'));sec.append(source)}
+ a.id='activity-note-'+i;a.setAttribute('aria-label',l.title+' 기록');a.value=draft.notes[i];a.placeholder='관찰한 사실과 나의 생각을 기록해 보세요.';a.oninput=()=>{draft.notes[i]=a.value;save()};
+ q.htmlFor=a.id;c.type='checkbox';c.id='activity-done-'+i;c.checked=draft.done[i];c.onchange=()=>{draft.done[i]=c.checked;progress();save()};const check=make('label');check.append(c,' 학습 완료');
+ sec.append(q,a,check);(groups.get(l.day)||$('lessons')).append(sec)
+});
+progress();
 $('reflection').value=draft.reflection;$('reflection').oninput=e=>{draft.reflection=e.target.value;save()};$('save').onclick=()=>save('수동');
 if(draft.rows.local){$('score').value=draft.rows.local.score;$('team').value=draft.rows.local.team}
 $('invite-wrap').hidden=!secure;

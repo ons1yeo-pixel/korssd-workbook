@@ -6,6 +6,12 @@ ID_RE=re.compile(r'^[a-z0-9][a-z0-9-]{0,63}$')
 TYPES={'overseas','domestic','teacher','family','demo'}
 UNITS={'person','family'}
 LOCK=threading.Lock()
+MAX_LESSONS=60
+PHASES={'prepare','experience','reflect','insight','growth'}
+def media_catalog():return json.loads((ROOT/'media'/'catalog.json').read_text(encoding='utf-8'))
+def number(v,field,lo,hi):
+ if type(v) is not int or not lo<=v<=hi:raise ValueError(field)
+ return v
 def text(v,field,limit,required=True):
  if not isinstance(v,str) or len(v)>limit or (required and not v.strip()):raise ValueError(field)
  return v.strip()
@@ -14,7 +20,7 @@ def project_id(v):
  return v
 def validate_project(p,legacy=False):
  if not isinstance(p,dict):raise ValueError('사업정보')
- allowed={'id','title','participants','lessons','type','year','unit','period','objective','meeting','safety','schedule','demo','schema_version'}
+ allowed={'id','title','participants','lessons','type','year','unit','period','objective','meeting','safety','schedule','demo','schema_version','days'}
  if set(p)-allowed:raise ValueError('지원하지 않는 필드')
  if not legacy and (p.get('demo') is not True or p.get('schema_version')!=18):raise ValueError('가상 시연 확인')
  result={'schema_version':18,'demo':True,'id':project_id(p.get('id')),'title':text(p.get('title'),'사업명',120)}
@@ -27,17 +33,47 @@ def validate_project(p,legacy=False):
  for field,limit in [('period',80),('objective',600),('meeting',300),('safety',1600)]:
   result[field]=text(p.get(field,''),field,limit,False)
  lessons=p.get('lessons')
- if not isinstance(lessons,list) or len(lessons)!=3:raise ValueError('활동은 3개')
+ if not isinstance(lessons,list) or not 3<=len(lessons)<=MAX_LESSONS:raise ValueError('활동은 3~60개')
  result['lessons']=[]
  for i,l in enumerate(lessons):
-  if not isinstance(l,dict) or set(l)-{'title','body','question'}:raise ValueError('활동정보')
-  result['lessons'].append({'title':text(l.get('title'),'활동 제목',100),'body':text(l.get('body',''),'활동 내용',4000,not legacy),'question':text(l.get('question'),'탐구 질문',400)})
+  if not isinstance(l,dict) or set(l)-{'title','body','question','day','phase','mission','source','photo','id'}:raise ValueError('활동정보')
+  item={'title':text(l.get('title'),'활동 제목',100),'body':text(l.get('body',''),'활동 내용',4000,not legacy),'question':text(l.get('question'),'탐구 질문',400)}
+  if 'id' in l:item['id']=project_id(l['id'])
+  if 'day' in l:item['day']=number(l['day'],'활동 일차',0,30)
+  if 'phase' in l:
+   if l['phase'] not in PHASES:raise ValueError('활동 단계')
+   item['phase']=l['phase']
+  if 'mission' in l:item['mission']=text(l['mission'],'현장 과제',500)
+  if 'source' in l:
+   source=text(l['source'],'학습 출처',350)
+   if not source.startswith('https://') or any(c.isspace() for c in source):raise ValueError('학습 출처 주소')
+   item['source']=source
+  if 'photo' in l:
+   if not isinstance(l['photo'],str) or l['photo'] not in media_catalog():raise ValueError('허용된 공개 사진만 사용')
+   item['photo']=l['photo']
+  result['lessons'].append(item)
+ keys=[l['id'] for l in result['lessons'] if 'id' in l]
+ if keys and (len(keys)!=len(lessons) or len(set(keys))!=len(keys)):raise ValueError('활동 식별자 중복 또는 누락')
+ if 'days' in p:
+  days=p['days']
+  if not isinstance(days,list) or not 1<=len(days)<=30:raise ValueError('일차 구성')
+  result['days']=[]
+  for i,d in enumerate(days,1):
+   if not isinstance(d,dict) or set(d)!={'day','title','focus','safety'} or type(d['day']) is not int or d['day']!=i:raise ValueError('일차 순서')
+   result['days'].append({'day':i,'title':text(d['title'],'일차 제목',100),'focus':text(d['focus'],'일차 목표',300),'safety':text(d['safety'],'일차 안전',600)})
+  for l in result['lessons']:
+   if 'day' not in l or l['day']>len(days):raise ValueError('활동 일차 불일치')
+  if set(l['day'] for l in result['lessons'] if l['day'])!=set(range(1,len(days)+1)):raise ValueError('일차별 활동 누락')
  schedule=p.get('schedule',[])
  if not isinstance(schedule,list) or len(schedule)>50:raise ValueError('일정')
  result['schedule']=[]
  for x in schedule:
-  if not isinstance(x,dict) or set(x)!={'time','activity'}:raise ValueError('일정 행')
-  result['schedule'].append({'time':text(x['time'],'시각',40),'activity':text(x['activity'],'일정 내용',250)})
+  if not isinstance(x,dict) or set(x)-{'time','activity','day'} or not {'time','activity'}<=set(x):raise ValueError('일정 행')
+  item={'time':text(x['time'],'시각',40),'activity':text(x['activity'],'일정 내용',250)}
+  if 'day' in x:item['day']=number(x['day'],'일정 일차',1,len(result.get('days',[])) or 30)
+  result['schedule'].append(item)
+ if 'days' in result:
+  if any('day' not in x for x in result['schedule']) or set(x['day'] for x in result['schedule'])!=set(range(1,len(result['days'])+1)):raise ValueError('일차별 일정 누락')
  return result
 def generate(p,target,replace=False):
  """Do not modify legacy V1.7; target is an explicit project collection directory."""

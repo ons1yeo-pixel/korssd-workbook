@@ -43,7 +43,7 @@ class TestCreator(unittest.TestCase):
     self.assertEqual(req('/v18/api/projects',{**sample(),'title':'overwrite'},True)[0],409)
     self.assertEqual(json.loads(req('/v18/projects/forest-demo/project.json')[1])['title'],'가상 숲 체험')
     self.assertEqual(req('/v18/api/projects')[0],401)
-    self.assertEqual(len(json.loads(req('/v18/api/projects',auth=True)[1])['projects']),3)
+    self.assertEqual(len(json.loads(req('/v18/api/projects',auth=True)[1])['projects']),4)
     self.assertEqual(req('/v18/runtime/projects/forest-demo/project.json')[0],404)
     response={'project':'forest-demo','device':'00000000-0000-0000-0000-000000000001','score':4,'team':1,'revision':1}
     self.assertEqual(req('/v18/api/response',response)[0],200)
