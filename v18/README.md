@@ -19,3 +19,10 @@ npm ci / node --test v18/tests/storage.test.mjs v18/tests/idb.test.mjs / python 
 실제 Chromium 실행: npx playwright install chromium / node v18/tests/browser.cjs.
 별도 브랜치의 GitHub Actions는 테스트 전용이며 배포 권한 없음.
 이 단계의 실제 브라우저 테스트 결과는 Actions 실행 로그 또는 개발 검증 기록 확인 후 판단. 복원이 분리된 기기에서 동작하는지, 구버전 실사용 자료 복구, 현실 모바일 및 외부 HTTPS 운영 등은 아직 미검증.
+
+## 3단계: 제작자 양식 및 사업별 독립 페이지
+로컬 서버를 실행하고 /v18/creator.html에서 가상 사업코드, 사업명·유형·연도·인원/가족 수, 기간, 목표, 안전·일정, 사전학습·현장탐구·성찰 3개 활동을 작성한다. 가상자료 확인 체크를 하고 콘솔의 임시 로컬 관리자 토큰을 입력한 뒤 생성한다. 서버가 JSON을 다시 검증하고 별도 runtime/projects 폴더에 index.html 및 project.json을 함께 생성하며, 생성된 주소를 조회 확인하고 QR PNG를 제공한다. 같은 코드 또는 기본 germany 시연사업 덮어쓰기 금지. 생성된 사업은 서버 재시작 후에도 유지. 런타임 폴더는 Git에서 제외하고 생성 API에 접근통제 적용. 다른 사업은 독립 주소와 독립 저장 기록을 사용한다. JSON은 기기에서 다운로드/재편집·새 코드 생성에 사용한다. 기존 운영사업의 내용 개정/승계 정책은 후속 단계이며 생성본 덮어쓰기를 허용하지 않는다.
+
+정적 GitHub Pages에서는 서버 API가 없으므로 제작자의 양식/JSON 내보내기만 가능하고, 승인된 합성 JSON 정의를 project-definitions에 두고 python v18/build.py로 정적 페이지를 사전 생성한다. 운영 페이지 자동배포 및 공용 HTTPS 주소는 아직 미구현으로 취급한다. QR은 생성된 로컬 개발 주소를 정확히 담지만 다른 휴대폰에서 127.0.0.1 주소로 접속할 수 없다. 현재 단계에서는 외부 배포하지 않는다. 실제 QR 배포·정식 관리자 인증·TLS는 후속 검증 후 승인한다.
+
+추가 시험: python v18/tests/creator_test.py (실제 HTTP·생성·검증·중복·재시작·사업별 통계), node v18/tests/creator.cjs (실제 Chromium 양식 입력 및 JSON 다운/가져오기, QR PNG 디코딩, 모바일 폭, 독립 기록). Actions는 테스트 전용.

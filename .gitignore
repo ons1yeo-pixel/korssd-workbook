@@ -10,3 +10,6 @@ node_modules/
 __pycache__/
 test-results/
 playwright-report/
+
+# Runtime-generated project content stays on local demo machine
+v18/runtime/

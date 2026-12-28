@@ -3,14 +3,35 @@ import sqlite3,json,os,secrets,hmac,re
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit
+from project_schema import validate_project,project_id,generate
 ROOT=Path(__file__).resolve().parent
 DB=os.environ.get('KORSSD_DB',str(ROOT/'demo.sqlite'))
+RUNTIME=Path(os.environ.get('KORSSD_PROJECTS_DIR',str(ROOT/'runtime'/'projects'))).resolve()
 TOKEN=os.environ.get('KORSSD_ADMIN_TOKEN') or secrets.token_urlsafe(24)
 def connect():
  c=sqlite3.connect(DB,timeout=10);c.execute('CREATE TABLE IF NOT EXISTS responses(project TEXT,device TEXT,score INTEGER,team INTEGER,revision INTEGER,PRIMARY KEY(project,device))');return c
+def project_dir(p):
+ p=project_id(p)
+ if (ROOT/'projects'/p/'project.json').is_file():return ROOT/'projects'/p
+ if (RUNTIME/p/'project.json').is_file():return RUNTIME/p
+ raise FileNotFoundError(p)
 def project(p):
- if not isinstance(p,str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,99}',p):raise ValueError()
- return json.loads((ROOT/'projects'/p/'project.json').read_text(encoding='utf-8'))
+ return json.loads((project_dir(p)/'project.json').read_text(encoding='utf-8'))
+def list_projects():
+ ids=set()
+ for parent in (ROOT/'projects',RUNTIME):
+  if parent.is_dir():
+   for p in parent.iterdir():
+    try:
+     project_id(p.name)
+     if (p/'project.json').is_file():ids.add(p.name)
+    except ValueError:pass
+ return [{'id':i,'title':project(i)['title'],'path':'/v18/projects/'+i+'/','participants':project(i)['participants']} for i in sorted(ids)]
+def create_project(data):
+ p=validate_project(data)
+ if (ROOT/'projects'/p['id']).exists():raise FileExistsError(p['id'])
+ generate(p,RUNTIME)
+ return {'id':p['id'],'path':'/v18/projects/'+p['id']+'/'}
 def response(d):
  if not isinstance(d,dict) or set(d)!={'project','device','score','team','revision'}:raise ValueError()
  p=d['project'];project(p);device=d['device'];score=d['score'];team=d['team'];rev=d['revision']
@@ -26,28 +47,48 @@ def stats(p):
  n=len(rows);return dict(n=n,total=cfg['participants'],avg=round(sum(x[0] for x in rows)/n,2) if n else None,teams=[sum(x[1]==i for x in rows) for i in (1,2,3)])
 class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*a,**kw):super().__init__(*a,directory=str(ROOT.parent),**kw)
+ def raw_reply(self,status,b,ctype):
+  self.send_response(status);self.send_header('Content-Type',ctype);self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
  def reply(self,status,data):
-  b=json.dumps(data).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
+  return self.raw_reply(status,json.dumps(data,ensure_ascii=False).encode(),'application/json; charset=utf-8')
+ def auth(self):
+  return hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+TOKEN)
  def do_GET(self):
   path=urlsplit(self.path).path
   if path=='/v18/api/mode':return self.reply(200,{'mode':'local-demo'})
+  if path=='/v18/api/projects':
+   if not self.auth():return self.reply(401,{'error':'unauthorized'})
+   try:return self.reply(200,{'projects':list_projects()})
+   except (ValueError,OSError):return self.reply(500,{'error':'project list'})
   if path.startswith('/v18/api/stats/'):
-   if not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+TOKEN):return self.reply(401,{'error':'unauthorized'})
+   if not self.auth():return self.reply(401,{'error':'unauthorized'})
    try:return self.reply(200,stats(path.rsplit('/',1)[-1]))
    except (ValueError,OSError):return self.reply(404,{'error':'project'})
-  # only explicit public demo assets, never databases, git, sources, credentials or directory lists
-  if path in ('/','/index.html','/v1.6.html','/app.js','/style.css','/qrcode.js','/v18/','/v18/index.html','/v18/admin.html','/v18/storage.mjs','/v18/archive.mjs','/v18/app.mjs') or re.fullmatch(r'/v18/projects/[a-z0-9-]+/(?:index\.html|project\.json)?',path):
+  matched=re.fullmatch(r'/v18/projects/([a-z0-9][a-z0-9-]{0,63})/(index\.html|project\.json)?',path)
+  if matched:
+   try:
+    folder=project_dir(matched.group(1));name=matched.group(2) or 'index.html'
+    return self.raw_reply(200,(folder/name).read_bytes(),'text/html; charset=utf-8' if name.endswith('html') else 'application/json; charset=utf-8')
+   except (ValueError,OSError):return self.reply(404,{'error':'project'})
+  # only explicit public demo assets, never databases, git, source definitions or credentials
+  if path in ('/','/index.html','/v1.6.html','/app.js','/style.css','/qrcode.js','/v18/','/v18/index.html','/v18/admin.html','/v18/storage.mjs','/v18/archive.mjs','/v18/app.mjs','/v18/creator.html','/v18/creator.css','/v18/creator.mjs'):
    return super().do_GET()
   return self.reply(404,{'error':'not found'})
  def do_HEAD(self):
   return self.reply(405,{'error':'method not allowed'})
  def do_POST(self):
-  if self.path!='/v18/api/response':return self.reply(404,{})
+  if self.path not in ('/v18/api/response','/v18/api/projects'):return self.reply(404,{})
+  creator=self.path=='/v18/api/projects'
+  if creator and not self.auth():return self.reply(401,{'error':'unauthorized'})
   try:
+   if self.headers.get_content_type()!='application/json':raise ValueError('JSON만 허용')
    size=int(self.headers.get('Content-Length',0))
-   if not 0<size<=4096:raise ValueError()
-   code,data=response(json.loads(self.rfile.read(size)));return self.reply(code,data)
-  except (ValueError,KeyError,TypeError,OSError):return self.reply(400,{'error':'invalid'})
+   if not 0<size<=(100000 if creator else 4096):raise ValueError('입력 크기')
+   d=json.loads(self.rfile.read(size))
+   if creator:return self.reply(201,create_project(d))
+   code,data=response(d);return self.reply(code,data)
+  except FileExistsError:return self.reply(409,{'error':'duplicate project'})
+  except (ValueError,KeyError,TypeError,OSError) as e:return self.reply(400,{'error':str(e) if creator and isinstance(e,ValueError) else 'invalid'})
 if __name__=='__main__':
  with connect(): pass
  print('Local demo admin token:',TOKEN,flush=True)

@@ -3,6 +3,11 @@ const $=id=>document.getElementById(id),msg=t=>$('status').textContent=t;
 const p=await fetch('project.json').then(r=>{if(!r.ok)throw Error('사업정보 불러오기 실패');return r.json()});
 let server=false;try{const r=await fetch('../../api/mode',{cache:'no-store'});server=r.ok&&(await r.json()).mode==='local-demo'}catch{}
 $('title').textContent='KORSSD V1.8 · '+p.title;$('mode').textContent=server?'로컬 서버 실증':'정적 시연 · 기기 내 저장만';
+if(p.period||p.objective||p.meeting||p.safety||p.schedule?.length){
+ $('project-details').hidden=false;$('project-meta').textContent=[p.year,p.period,p.participants+(p.unit==='family'?'가족':'명')].filter(Boolean).join(' · ');
+ $('project-objective').textContent=p.objective||'';$('project-meeting').textContent=p.meeting||'';$('project-safety').textContent=p.safety||'';
+ for(const item of p.schedule||[]){const li=document.createElement('li');li.textContent=item.time+' · '+item.activity;$('project-schedule').append(li)}
+}
 let book,draft;
 try{({book}=await getOrCreate(p.id,p));draft=structuredClone(book.record)}catch(e){msg('읽기 실패 · 원본 보호 · '+e.message);throw e}
 let scheduled=Promise.resolve(),blocked=false,dirty=false;
@@ -15,7 +20,7 @@ function save(label='자동'){
  };
  scheduled=scheduled.then(task,task);return scheduled;
 }
-p.lessons.forEach((l,i)=>{const sec=document.createElement('section'),h=document.createElement('h2'),q=document.createElement('p'),a=document.createElement('textarea'),c=document.createElement('input');h.textContent=l.title;q.textContent=l.question;a.value=draft.notes[i];a.oninput=()=>{draft.notes[i]=a.value;save()};c.type='checkbox';c.checked=draft.done[i];c.onchange=()=>{draft.done[i]=c.checked;save()};sec.append(h,q,a,c,' 학습 완료');$('lessons').append(sec)});
+p.lessons.forEach((l,i)=>{const sec=document.createElement('section'),h=document.createElement('h2'),q=document.createElement('p'),a=document.createElement('textarea'),c=document.createElement('input');h.textContent=l.title;q.textContent=l.question;a.value=draft.notes[i];a.oninput=()=>{draft.notes[i]=a.value;save()};c.type='checkbox';c.checked=draft.done[i];c.onchange=()=>{draft.done[i]=c.checked;save()};const body=document.createElement('p');body.textContent=l.body||'';sec.append(h,body,q,a,c,' 학습 완료');$('lessons').append(sec)});
 $('reflection').value=draft.reflection;$('reflection').oninput=e=>{draft.reflection=e.target.value;save()};$('save').onclick=()=>save('수동');
 if(draft.rows.local){$('score').value=draft.rows.local.score;$('team').value=draft.rows.local.team}
 let busy=false;
