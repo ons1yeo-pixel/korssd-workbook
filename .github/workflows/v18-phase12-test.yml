@@ -1,4 +1,4 @@
-name: V1.8 phase 1-10 quality gate (no deployment)
+name: V1.8 phase 1-11 quality gate (no deployment)
 on:
   push:
     branches: [feature/korssd-v1-8-phase1-2]

@@ -117,7 +117,7 @@ class Handler(SimpleHTTPRequestHandler):
    except (ValueError,OSError):return self.reply(404,{'error':'project'})
   if path=='/v18/media/catalog.json' or (re.fullmatch(r'/v18/media/[a-z0-9-]+\.jpg',path) and path.rsplit('/',1)[-1][:-4] in media_catalog()):
    return super().do_GET()
-  if path in ('/v18/rev9/app.mjs','/v18/rev9/storage.mjs','/v18/rev9/offline-client.mjs','/v18/rev10/app.mjs','/v18/rev10/storage.mjs','/v18/rev10/offline-client.mjs'):return super().do_GET()
+  if path in ('/v18/rev9/app.mjs','/v18/rev9/storage.mjs','/v18/rev9/offline-client.mjs','/v18/rev10/app.mjs','/v18/rev10/storage.mjs','/v18/rev10/offline-client.mjs','/v18/rev11/app.mjs','/v18/rev11/storage.mjs','/v18/rev11/offline-client.mjs'):return super().do_GET()
   if path in ('/','/index.html','/v1.6.html','/app.js','/style.css','/qrcode.js','/v18/','/v18/index.html','/v18/admin.html','/v18/storage.mjs','/v18/archive.mjs','/v18/app.mjs','/v18/creator.html','/v18/creator.css','/v18/creator.mjs','/v18/auth-ui.mjs','/v18/admin.mjs','/v18/report.mjs','/v18/sw.js','/v18/offline.html','/v18/offline-client.mjs'):
    return super().do_GET()
   return self.reply(404,{'error':'not found'})

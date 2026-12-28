@@ -22,8 +22,37 @@ def source_url(v):
  u=text(v,'학습 출처',350)
  if not u.startswith('https://') or any(c.isspace() for c in u):raise ValueError('학습 출처 주소')
  return u
+def source_list(sources):
+ if not isinstance(sources,list) or not 1<=len(sources)<=5:raise ValueError('출처 목록')
+ r=[]
+ for x in sources:
+  if not isinstance(x,dict) or set(x)!={'name','url'}:raise ValueError('출처')
+  r.append({'name':text(x['name'],'출처명',120),'url':source_url(x['url'])})
+ return r
+def route_card(d):
+ if not isinstance(d,dict) or set(d)!={'title','note','points','sources'}:raise ValueError('동선 지도 구성')
+ points=d['points']
+ if not isinstance(points,list) or not 1<=len(points)<=6:raise ValueError('지도 지점')
+ r={'title':text(d['title'],'지도 제목',100),'note':text(d['note'],'지도 안내',350),'points':[],'sources':source_list(d['sources'])}
+ for x in points:
+  if not isinstance(x,dict) or set(x)-{'label','name','detail','x','y','unit'} or not {'label','name','detail','x','y'}<=set(x):raise ValueError('지도 지점')
+  p={'label':text(x['label'],'지도 짧은 명칭',10),'name':text(x['name'],'지도 명칭',100),'detail':text(x['detail'],'지도 설명',250),'x':number(x['x'],'지도 x',40,320),'y':number(x['y'],'지도 y',32,212)}
+  if 'unit' in x:p['unit']=project_id(x['unit'])
+  r['points'].append(p)
+ if len({(p['x'],p['y']) for p in r['points']})!=len(r['points']):raise ValueError('지도 위치 중복')
+ return r
+def visual_card(d):
+ if not isinstance(d,dict) or set(d)!={'kind','title','items','question','subjects'} or d['kind'] not in {'sequence','compare','timeline','structure'}:raise ValueError('교육 도식 구성')
+ items=d['items'];subjects=d['subjects']
+ if not isinstance(items,list) or not 2<=len(items)<=4 or (d['kind']=='structure' and len(items)!=3):raise ValueError('교육 도식 요소')
+ if not isinstance(subjects,list) or not 1<=len(subjects)<=4:raise ValueError('교과 연결')
+ r={'kind':d['kind'],'title':text(d['title'],'도식 제목',100),'items':[],'question':text(d['question'],'도식 탐구 질문',350),'subjects':[text(t,'교과 연결',60) for t in subjects]}
+ for x in items:
+  if not isinstance(x,dict) or set(x)!={'label','text'}:raise ValueError('교육 도식 요소')
+  r['items'].append({'label':text(x['label'],'도식 명칭',60),'text':text(x['text'],'도식 설명',250)})
+ return r
 def learning_card(d):
- if not isinstance(d,dict) or set(d)!={'lead','minutes','caption','facts','misconception','observations','quiz','sources'}:raise ValueError('교육 모듈 구성')
+ if not isinstance(d,dict) or set(d)-{'lead','minutes','caption','facts','misconception','observations','quiz','sources','visual'} or not {'lead','minutes','caption','facts','misconception','observations','quiz','sources'}<=set(d):raise ValueError('교육 모듈 구성')
  r={'lead':text(d['lead'],'핵심 질문',200),'minutes':number(d['minutes'],'권장 학습시간',1,30),'caption':text(d['caption'],'사진 관찰 해설',350,False)}
  facts=d['facts']
  if not isinstance(facts,list) or not 1<=len(facts)<=5:raise ValueError('핵심 지식 카드')
@@ -54,6 +83,7 @@ def learning_card(d):
  for x in sources:
   if not isinstance(x,dict) or set(x)!={'name','url'}:raise ValueError('출처')
   r['sources'].append({'name':text(x['name'],'출처명',120),'url':source_url(x['url'])})
+ if 'visual' in d:r['visual']=visual_card(d['visual'])
  return r
 def validate_project(p,legacy=False):
  if not isinstance(p,dict):raise ValueError('사업정보')
@@ -108,8 +138,13 @@ def validate_project(p,legacy=False):
   if not isinstance(days,list) or not 1<=len(days)<=30:raise ValueError('일차 구성')
   result['days']=[]
   for i,d in enumerate(days,1):
-   if not isinstance(d,dict) or set(d)!={'day','title','focus','safety'} or type(d['day']) is not int or d['day']!=i:raise ValueError('일차 순서')
+   if not isinstance(d,dict) or set(d)-{'day','title','focus','safety','route'} or not {'day','title','focus','safety'}<=set(d) or type(d['day']) is not int or d['day']!=i:raise ValueError('일차 순서')
    result['days'].append({'day':i,'title':text(d['title'],'일차 제목',100),'focus':text(d['focus'],'일차 목표',300),'safety':text(d['safety'],'일차 안전',600)})
+   if 'route' in d:
+    route=route_card(d['route'])
+    valid_ids={l.get('id') for l in result['lessons'] if l.get('day')==i}
+    if any('unit' in x and x['unit'] not in valid_ids for x in route['points']):raise ValueError('지도 활동 일차 불일치')
+    result['days'][-1]['route']=route
   for l in result['lessons']:
    if 'day' not in l or l['day']>len(days):raise ValueError('활동 일차 불일치')
   if set(l['day'] for l in result['lessons'] if l['day'])!=set(range(1,len(days)+1)):raise ValueError('일차별 활동 누락')

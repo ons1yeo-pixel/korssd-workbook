@@ -192,7 +192,30 @@
           "name": "교토시 책임여행 안내",
           "url": "https://kyoto.travel/en/responsible-travel/"
         }
-      ]
+      ],
+      "visual": {
+        "kind": "compare",
+        "title": "강과 생활을 잇는 세 가지 경관",
+        "items": [
+          {
+            "label": "자연",
+            "text": "가쓰라강과 뒷산이 공간의 바탕"
+          },
+          {
+            "label": "인공",
+            "text": "다리와 보행로가 강 양쪽을 연결"
+          },
+          {
+            "label": "이용",
+            "text": "주민과 관광객이 같은 공간을 공유"
+          }
+        ],
+        "question": "사진에서 각 요소를 하나씩 찾은 뒤, 보행 안전과 경관 보존을 모두 만족하는 방법을 말해 보자.",
+        "subjects": [
+          "지리 · 자연/인문환경",
+          "사회 · 공공 공간"
+        ]
+      }
     }
   },
   "arashiyama-bamboo": {
@@ -279,7 +302,30 @@
           "name": "교토시 책임여행 안내",
           "url": "https://kyoto.travel/en/responsible-travel/"
         }
-      ]
+      ],
+      "visual": {
+        "kind": "sequence",
+        "title": "자연 관찰에서 지속 가능한 방문으로",
+        "items": [
+          {
+            "label": "관찰",
+            "text": "빛·소리·대나무의 형태를 사실로 기록"
+          },
+          {
+            "label": "해석",
+            "text": "관찰과 개인 감상을 구별"
+          },
+          {
+            "label": "보전",
+            "text": "훼손하지 않고 통행과 종교 공간을 존중"
+          }
+        ],
+        "question": "조원과 관찰 사실 하나를 비교해 보자. 서로 다른 느낌이 나온 이유를 관찰 근거로 설명할 수 있을까?",
+        "subjects": [
+          "과학 · 생태 관찰",
+          "사회 · 책임여행"
+        ]
+      }
     }
   },
   "kiyomizu": {
@@ -369,8 +415,35 @@
         {
           "name": "교토시 책임여행 안내",
           "url": "https://kyoto.travel/en/responsible-travel/"
+        },
+        {
+          "name": "청수사 공식 · 목조 무대 구조",
+          "url": "https://www.kiyomizudera.or.jp/en/learn/"
         }
-      ]
+      ],
+      "visual": {
+        "kind": "structure",
+        "title": "청수사 무대를 받치는 가케즈쿠리",
+        "items": [
+          {
+            "label": "무대",
+            "text": "사람이 서는 수평 공간"
+          },
+          {
+            "label": "기둥",
+            "text": "경사면 위에서 상부 구조를 받침"
+          },
+          {
+            "label": "가로 부재",
+            "text": "기둥들을 연결하는 목재"
+          }
+        ],
+        "question": "개념 그림과 실제 사진에서 같은 요소를 찾아보자. 경사가 있는 장소에 수평 공간을 마련하려면 무엇을 고려할까?",
+        "subjects": [
+          "기술 · 전통 건축",
+          "역사 · 문화유산"
+        ]
+      }
     }
   },
   "doshisha": {
@@ -452,8 +525,39 @@
         {
           "name": "도시샤대학 총장 연설 · 윤동주 유학 역사",
           "url": "https://www.doshisha.ac.jp/en/information/president/statement/20250324.html"
+        },
+        {
+          "name": "도시샤대학 공식 · 두 시인의 학적",
+          "url": "https://ois.doshisha.ac.jp/ois/support/k.parents.html"
         }
-      ]
+      ],
+      "visual": {
+        "kind": "timeline",
+        "title": "두 문인이 남긴 유학과 기억",
+        "items": [
+          {
+            "label": "1923",
+            "text": "정지용 도시샤대학 예과 진학"
+          },
+          {
+            "label": "1929",
+            "text": "정지용 도시샤대학 졸업"
+          },
+          {
+            "label": "1942",
+            "text": "윤동주 도시샤대학 편입"
+          },
+          {
+            "label": "오늘",
+            "text": "캠퍼스의 시비에서 문학과 역사 기억"
+          }
+        ],
+        "question": "정지용과 윤동주의 유학 시기는 어떻게 다른가? 당시의 언어와 오늘의 문화 교류를 어떤 근거로 연결할 수 있을까?",
+        "subjects": [
+          "국어 · 문학과 언어",
+          "역사 · 시대 배경"
+        ]
+      }
     }
   },
   "kyoto-reflect": {
@@ -530,7 +634,34 @@
           "name": "교토시 책임여행 안내 · 지속 가능한 방문 태도",
           "url": "https://kyoto.travel/en/responsible-travel/"
         }
-      ]
+      ],
+      "visual": {
+        "kind": "sequence",
+        "title": "경험에서 세계시민 실천으로",
+        "items": [
+          {
+            "label": "경험",
+            "text": "확인한 사실 한 가지"
+          },
+          {
+            "label": "성찰",
+            "text": "내 생각이 바뀐 이유"
+          },
+          {
+            "label": "통찰",
+            "text": "자연·유산·언어가 공유하는 가치"
+          },
+          {
+            "label": "성장",
+            "text": "언제 무엇을 실천하고 확인할지 정하기"
+          }
+        ],
+        "question": "세 방문지 중 가장 기억에 남는 관찰을 고르고, 우리 지역에서 실천 가능한 행동으로 연결해 보자.",
+        "subjects": [
+          "사회 · 세계시민성",
+          "창의적 체험활동"
+        ]
+      }
     }
   },
   "usj-design": {

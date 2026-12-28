@@ -21,7 +21,7 @@ def compile_plan(plan, banks=ROOT/'content-bank'):
     add(before,0)
     for i,d in enumerate(days,1):
         if d['day']!=i:raise ValueError('일차 순서')
-        overview.append({k:d[k] for k in ('day','title','focus','safety')})
+        overview.append({k:d[k] for k in ('day','title','focus','safety','route') if k in d})
         for stop in d['stops']:
             if set(stop)!={'time','activity','activities'}:raise ValueError('일정 행')
             schedule.append({'day':i,'time':stop['time'],'activity':stop['activity']})
