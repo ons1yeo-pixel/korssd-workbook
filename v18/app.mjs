@@ -156,10 +156,10 @@ function renderAssessment(){
   const title=phase==='pre'?'사전 학습진단':'사후 학습진단 및 성장 확인',x=a[phase],completed=x.submitted!==null;
   box.replaceChildren(make('h2',title),make('p',phase==='pre'?'여행 및 본 학습 전에 답해 보세요. 이미 학습한 뒤 입력하면 최초 사전 측정이 아닌 기준 시점 기록입니다.':'여행과 학습을 마친 뒤 같은 문항에 다시 응답하세요. 두 시점의 이해 변화를 나란히 비교합니다.','hint'));
   if(phase==='post'&&a.pre.submitted===null){const go=make('a','사전 학습진단 먼저 완료');go.href='#assessment-pre';box.append(make('p','사전 진단을 제출하면 사후 진단이 열립니다.'),go);continue}
-  const form=make('details',undefined,'assessment-form');form.open=!completed&&phase==='pre';const summary=make('summary',(phase==='pre'?'사전':'사후')+' · '+statusLabel(phase));form.append(summary);
+  const form=make('details',undefined,'assessment-form');form.open=false;const summary=make('summary',(phase==='pre'?'사전':'사후')+' 진단 열기 · '+statusLabel(phase));form.append(summary);
   const info=make('p',completed?'제출 완료 · 비교 기준 보존을 위해 수정하지 않습니다.':'응답은 기기 안에 자동 저장됩니다. 정답과 비교 결과는 두 진단을 모두 제출한 뒤 표시합니다.','assessment-status');info.id='assessment-'+phase+'-status';info.setAttribute('role','status');
   const submit=make('button',phase==='pre'?'사전 진단 제출':'사후 진단 제출','assessment-submit');submit.type='button';submit.id='assessment-'+phase+'-submit';
-  const update=()=>{const count=Object.keys(x.answers).length;summary.textContent=(phase==='pre'?'사전':'사후')+' · '+statusLabel(phase);submit.disabled=completed||count!==total};
+  const update=()=>{const count=Object.keys(x.answers).length;summary.textContent=(phase==='pre'?'사전':'사후')+' 진단 열기 · '+statusLabel(phase);submit.disabled=completed||count!==total};
   for(const [i,q] of questions.entries()){
    const field=make('fieldset'),legend=make('legend',(i+1)+'. '+q.prompt);field.append(legend,make('span',diagnosisDomains[q.domain],'diagnosis-domain'));field.disabled=completed;
    for(const [j,option] of q.options.entries()){

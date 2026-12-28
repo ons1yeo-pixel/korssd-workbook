@@ -12,7 +12,7 @@ async function stop(){if(server&&server.exitCode===null){const ended=new Promise
  // Simulate prior release with original quiz response and recorded lesson; test additive migration.
  await p.goto(base+'/v18/');await p.evaluate(async()=>{const s=await import('/v18/rev12/storage.mjs'),old=await(await fetch('/v18/projects/kansai-study-demo/project.json')).json();delete old.assessment;for(const d of old.days)delete d.narration;for(const l of old.lessons)if(l.day!==2)delete l.learning;
  const {book}=await s.getOrCreate(old.id,old);book.record.quiz_answers={'arashiyama-bridge:bridge-place':1};book.record.notes[17]='이전 버전 보존';await s.updateBook(book.id,book.revision,book.record)});
- await p.goto(url);await p.waitForSelector('#assessment-pre input[type=radio]');
+ await p.goto(url);await p.waitForSelector('#assessment-pre .assessment-form summary');await p.locator('#assessment-pre .assessment-form summary').click();await p.waitForSelector('#assessment-pre input[type=radio]');
  assert.equal(await p.inputValue('#activity-note-17'),'이전 버전 보존');assert.match(await p.innerText('#quiz-feedback-arashiyama-bridge-bridge-place'),/정답입니다/);
  assert.equal(await p.locator('.learning-panel').count(),16);assert.equal(await p.locator('.quiz-block fieldset').count(),32);
  assert.equal(await p.locator('.narration-card audio').count(),4);assert.equal(await p.locator('#assessment-pre fieldset').count(),8);assert.equal(await p.locator('#assessment-post fieldset').count(),0);
