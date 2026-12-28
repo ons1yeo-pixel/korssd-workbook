@@ -22,7 +22,11 @@ draft.answers??={};draft.quiz_answers??={};
 const questionKeys=cfg=>new Set(cfg.lessons.flatMap(l=>(l.extra_questions||[]).map(q=>l.id+':'+q.id)));
 const quizKeys=cfg=>new Map(cfg.lessons.flatMap(l=>(l.learning?.quiz||[]).map(q=>[l.id+':'+q.id,q.options.length])));
 if(Object.keys(draft.answers).some(k=>!questionKeys(p).has(k))||Object.entries(draft.quiz_answers).some(([k,v])=>!quizKeys(p).has(k)||v>=quizKeys(p).get(k)))p=structuredClone(draft.project);
-else draft.project=structuredClone(p);
+else{
+ if(draft.assessment&&JSON.stringify(p.assessment)!==JSON.stringify(draft.project.assessment))p={...p,assessment:structuredClone(draft.project.assessment)};
+ draft.project=structuredClone(p)
+}
+if(p.assessment)draft.assessment??={id:p.assessment.id,pre:{answers:{},submitted:null},post:{answers:{},submitted:null}};
 let scheduled=Promise.resolve(),blocked=false;
 const dateText=t=>new Date(t).toLocaleString();
 // A previously cached pre-v6 HTML may briefly coexist with a newer shell.
@@ -124,6 +128,65 @@ function renderVisual(v){
  box.append(items,make('p','생각 나누기 · '+v.question,'visual-question'));return box
 }
 
+const narrationPlayers=[];
+function renderNarration(n){
+ const box=make('div',undefined,'narration-card'),duration=Math.floor(n.seconds/60)+'분 '+String(n.seconds%60).padStart(2,'0')+'초';
+ box.append(make('h3','🎧 이동 중 음성해설'),make('p',n.title+' · '+duration,'audio-title'),make('p','좌석에 앉아 들으세요. 인솔자의 안내가 있거나 이동·보행 중에는 재생을 멈추고 안전을 우선하세요.','hint'));
+ const a=make('audio');a.src='../../media/audio/'+n.id+'.mp3';a.controls=true;a.preload='none';a.setAttribute('aria-label',n.title+' 음성해설');
+ const play=make('button','해설 듣기','audio-toggle'),status=make('p','원고 기반 한국어 합성 음성 · 온라인에서 오프라인 자료 준비를 먼저 완료하세요.','audio-status');play.type='button';status.setAttribute('role','status');
+ play.onclick=async()=>{if(!a.paused){a.pause();return}try{await a.play()}catch{status.textContent='재생을 시작하지 못했습니다. 아래 원고를 읽거나 온라인에서 다시 준비하세요.'}};
+ a.addEventListener('play',()=>{for(const other of narrationPlayers)if(other!==a)other.pause();play.textContent='일시정지';status.textContent='재생 중 · 화면을 보지 않아도 됩니다.'});
+ a.addEventListener('pause',()=>{play.textContent='해설 듣기';status.textContent='일시정지 · 이어 듣기 가능'});
+ a.addEventListener('ended',()=>{play.textContent='다시 듣기';status.textContent='해설 끝 · 다음 학습은 안전하게 멈춘 뒤 진행하세요.'});
+ a.addEventListener('error',()=>{status.textContent='음성파일을 읽지 못했습니다. 아래 원고는 계속 읽을 수 있습니다.'});
+ narrationPlayers.push(a);
+ const script=make('details',undefined,'narration-transcript');script.append(make('summary','음성해설 원고 전체 보기'));for(const para of n.transcript.split(/\n\s*\n/))script.append(make('p',para));
+ box.append(play,a,status,script);return box
+}
+const diagnosisDomains={culture:'역사·문화유산',science:'자연·과학 탐구',safety:'안전·협력',citizenship:'세계시민성'};
+function renderAssessment(){
+ if(!p.assessment||!draft.assessment)return;
+ const cfg=p.assessment,a=draft.assessment,questions=cfg.questions,total=questions.length;
+ let pre=$('assessment-pre'),post=$('assessment-post');
+ if(!pre){pre=make('section',undefined,'assessment-card');pre.id='assessment-pre';$('day-nav').before(pre)}
+ if(!post){post=make('section',undefined,'assessment-card');post.id='assessment-post';$('lessons').after(post)}
+ const paired=a.pre.submitted!==null&&a.post.submitted!==null;
+ const statusLabel=phase=>a[phase].submitted!==null?'완료':Object.keys(a[phase].answers).length+' / '+total+' 응답';
+ for(const [phase,box] of [['pre',pre],['post',post]]){
+  const title=phase==='pre'?'사전 학습진단':'사후 학습진단 및 성장 확인',x=a[phase],completed=x.submitted!==null;
+  box.replaceChildren(make('h2',title),make('p',phase==='pre'?'여행 및 본 학습 전에 답해 보세요. 이미 학습한 뒤 입력하면 최초 사전 측정이 아닌 기준 시점 기록입니다.':'여행과 학습을 마친 뒤 같은 문항에 다시 응답하세요. 두 시점의 이해 변화를 나란히 비교합니다.','hint'));
+  if(phase==='post'&&a.pre.submitted===null){const go=make('a','사전 학습진단 먼저 완료');go.href='#assessment-pre';box.append(make('p','사전 진단을 제출하면 사후 진단이 열립니다.'),go);continue}
+  const form=make('details',undefined,'assessment-form');form.open=false;const summary=make('summary',(phase==='pre'?'사전':'사후')+' 진단 열기 · '+statusLabel(phase));form.append(summary);
+  const info=make('p',completed?'제출 완료 · 비교 기준 보존을 위해 수정하지 않습니다.':'응답은 기기 안에 자동 저장됩니다. 정답과 비교 결과는 두 진단을 모두 제출한 뒤 표시합니다.','assessment-status');info.id='assessment-'+phase+'-status';info.setAttribute('role','status');
+  const submit=make('button',phase==='pre'?'사전 진단 제출':'사후 진단 제출','assessment-submit');submit.type='button';submit.id='assessment-'+phase+'-submit';
+  const update=()=>{const count=Object.keys(x.answers).length;summary.textContent=(phase==='pre'?'사전':'사후')+' 진단 열기 · '+statusLabel(phase);submit.disabled=completed||count!==total};
+  for(const [i,q] of questions.entries()){
+   const field=make('fieldset'),legend=make('legend',(i+1)+'. '+q.prompt);field.append(legend,make('span',diagnosisDomains[q.domain],'diagnosis-domain'));field.disabled=completed;
+   for(const [j,option] of q.options.entries()){
+    const input=make('input'),label=make('label',undefined,'assessment-choice');input.type='radio';input.name='diagnosis-'+phase+'-'+q.id;input.id='assessment-'+phase+'-'+q.id+'-'+j;input.value=String(j);input.checked=x.answers[q.id]===j;
+    input.onchange=()=>{x.answers[q.id]=j;update();save('진단').then(ok=>{info.textContent=ok?'응답 임시 저장 · '+Object.keys(x.answers).length+' / '+total:'저장 실패 · 기록 백업 후 다시 시도하세요.'})};
+    label.append(input,document.createTextNode(option));field.append(label)
+   }
+   form.append(field)
+  }
+  submit.onclick=async()=>{if(x.submitted!==null||Object.keys(x.answers).length!==total)return;submit.disabled=true;for(const f of form.querySelectorAll('fieldset'))f.disabled=true;x.submitted=Math.max(Date.now(),phase==='post'?a.pre.submitted:0);if(await save('진단 제출')){renderAssessment();if(phase==='post')$('assessment-results')?.scrollIntoView({block:'start'})}else{x.submitted=null;for(const f of form.querySelectorAll('fieldset'))f.disabled=false;update();info.textContent='제출 저장 실패 · 입력 기록을 백업한 뒤 다시 시도하세요.'}};
+  form.append(info,submit);update();box.append(form);
+ }
+ if(paired){
+  const result=make('div',undefined,'assessment-result');result.id='assessment-results';result.append(make('h3','나의 학습성과 비교'));
+  const correct=(phase,qs)=>qs.filter(q=>a[phase].answers[q.id]===q.correct).length,percentage=(n,m)=>Math.round(n*100/m);
+  const n1=correct('pre',questions),n2=correct('post',questions),v1=percentage(n1,total),v2=percentage(n2,total),delta=v2-v1;
+  const overall=make('div',undefined,'assessment-overall');overall.append(make('strong',v1+'점 → '+v2+'점'),make('p','변화 '+(delta>0?'+':'')+delta+'%p · 사전 '+n1+'/'+total+' · 사후 '+n2+'/'+total));result.append(overall);
+  for(const [phase,n] of [['pre',n1],['post',n2]]){const row=make('div',undefined,'assessment-bar'),bar=make('progress');bar.max=total;bar.value=n;bar.setAttribute('aria-label',phase==='pre'?'사전 정답 수':'사후 정답 수');row.append(make('span',phase==='pre'?'사전':'사후'),bar,make('strong',n+'/'+total));result.append(row)}
+  const table=make('table',undefined,'assessment-table'),thead=make('thead'),tr=make('tr');for(const c of ['교육 영역','사전','사후','변화'])tr.append(make('th',c));thead.append(tr);table.append(thead);
+  const tbody=make('tbody');for(const [key,name] of Object.entries(diagnosisDomains)){const qs=questions.filter(q=>q.domain===key);if(!qs.length)continue;const x1=correct('pre',qs),x2=correct('post',qs),d=percentage(x2,qs.length)-percentage(x1,qs.length);const row=make('tr');for(const c of [name,x1+'/'+qs.length,x2+'/'+qs.length,(d>0?'+':'')+d+'%p'])row.append(make('td',c));tbody.append(row)}table.append(tbody);result.append(table);
+  result.append(make('p','동일 문항의 개인 비교입니다. 반복 응답 효과가 있을 수 있으므로 집단 교육 효과 또는 여행만의 인과 효과를 뜻하지 않습니다. 성찰 기록과 함께 활용하세요.','hint'));
+  const review=make('details',undefined,'assessment-review');review.append(make('summary','문항별 정답과 해설 '+total+'개'));
+  for(const q of questions){const item=make('div',undefined,'fact-card');item.append(make('strong',q.prompt),make('p','정답 · '+q.options[q.correct]),make('p',q.explanation));const anchor=make('a','관련 학습 다시 보기');anchor.href='#unit-'+q.unit;item.append(anchor);review.append(item)}result.append(review);post.append(result)
+ }
+ const nav=$('overview');if(nav&&!$('assessment-links')){const links=make('div',undefined,'assessment-links');links.id='assessment-links';for(const [phase,label] of [['pre','사전 학습진단'],['post','사후 진단·비교']]){const link=make('a',label);link.href='#assessment-'+phase;links.append(link)}nav.append(links)}
+}
+
 function renderLearning(l){
  const u=l.learning,box=make('div',undefined,'learning-panel');box.append(make('h3','이것만은 알고 가자'));
  if(u.visual)box.append(renderVisual(u.visual));
@@ -141,6 +204,7 @@ if(p.days&&$('overview')){
   const group=make('div');group.id='day-'+d.day;const head=make('div',undefined,'day-head');head.append(make('h2',d.day===0?d.title:d.day+'일차 · '+d.title),make('p',d.focus));
   if(d.safety)head.append(make('p','안전 포인트 · '+d.safety,'safety'));
   if(d.route)head.append(drawRoute(d));
+  if(d.narration)head.append(renderNarration(d.narration));
   const rows=(p.schedule||[]).filter(x=>x.day===d.day);
   if(rows.length){const ul=make('ul');for(const row of rows){const li=make('li');li.append(make('strong',row.time+' · '),document.createTextNode(row.activity));ul.append(li)}head.append(ul)}
   const rich=p.lessons.filter(l=>l.day===d.day&&l.learning);
@@ -178,7 +242,7 @@ p.lessons.forEach((l,i)=>{
  }
  sec.append(check);(groups.get(l.day)||$('lessons')).append(sec)
 });
-progress();updateQuizSummaries();
+progress();updateQuizSummaries();renderAssessment();
 if(groups.size){
  let frame=false;
  const markDay=day=>{for(const a of $('day-nav').querySelectorAll('a'))a.setAttribute('aria-current',a.hash==='#day-'+day?'location':'false')};
@@ -186,7 +250,7 @@ if(groups.size){
  const fromScroll=()=>{if(frame)return;frame=true;requestAnimationFrame(()=>{frame=false;let current=0;const threshold=$('day-nav').getBoundingClientRect().bottom+28;for(const [day,g] of groups)if(g.getBoundingClientRect().top<=threshold)current=day;markDay(current)})};
  window.addEventListener('hashchange',fromHash);window.addEventListener('scroll',fromScroll,{passive:true});fromHash();
 }
-if(/^#(?:day-[0-9]+|unit-[a-z0-9-]+)$/.test(location.hash))requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
+if(/^#(?:day-[0-9]+|unit-[a-z0-9-]+|assessment-(?:pre|post|results))$/.test(location.hash))requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
 $('reflection').value=draft.reflection;$('reflection').oninput=e=>{draft.reflection=e.target.value;save()};$('save').onclick=()=>save('수동');
 const outcomeLabels={learning:'교육 내용 이해',safety:'안전수칙 실천',cooperation:'협력과 배려',citizenship:'세계시민성 성장'};
 const outcomeKeys=Object.keys(outcomeLabels);

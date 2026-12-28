@@ -1,6 +1,6 @@
 // Mode hint is limited to booleans; no auth/session/response data in this cache.
 const MODE_KEY='korssd-v18-mode:'+new URL('../../',location.href).pathname;
-const REVISION=12;
+const REVISION=13;
 function cachedMode(){
  try{const m=JSON.parse(localStorage.getItem(MODE_KEY));if(typeof m?.server==='boolean'&&typeof m.secure==='boolean')return {...m,known:true,online:false}}catch{}
  return {server:false,secure:false,known:false,online:false};
@@ -24,11 +24,13 @@ async function cachedProject(project){
   const [markup,p]=await Promise.all([html.text(),cfg.json()]);
   if(!markup.includes('../../rev'+REVISION+'/app.mjs')||p.demo!==true||!Array.isArray(p.lessons))return false;
   const ids=[...new Set(p.lessons.map(l=>l.photo).filter(Boolean))];
-  const [images,modules]=await Promise.all([
+  const audioIds=(p.days||[]).map(d=>d.narration?.id).filter(Boolean);
+  const [images,modules,audios]=await Promise.all([
    Promise.all(ids.map(id=>cache.match(new URL('../../media/'+id+'.jpg',project).href))),
-   Promise.all(['app.mjs','storage.mjs','offline-client.mjs'].map(f=>caches.match(new URL('../../rev'+REVISION+'/'+f,project).href)))
+   Promise.all(['app.mjs','storage.mjs','offline-client.mjs'].map(f=>caches.match(new URL('../../rev'+REVISION+'/'+f,project).href))),
+   Promise.all(audioIds.map(id=>cache.match(new URL('../../media/audio/'+id+'.mp3',project).href)))
   ]);
-  return images.every(Boolean)&&modules.every(Boolean)
+  return images.every(Boolean)&&modules.every(Boolean)&&audios.every(Boolean)
  }catch{return false}
 }
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
@@ -49,12 +51,12 @@ export async function prepareOffline(label){
   const ready=await Promise.race([navigator.serviceWorker.ready.then(()=>true),pause(8000).then(()=>false)]);
   if(!ready)return stored();
   await controlReady();
-  const deadline=Date.now()+20000;
+  const deadline=Date.now()+26000;
   let result=false;
   while(Date.now()<deadline&&navigator.onLine!==false){
    const registration=await navigator.serviceWorker.getRegistration(new URL('../../',location.href));if(!registration?.active)break;
    const reply=await new Promise(resolve=>{
-    const channel=new MessageChannel(),t=setTimeout(()=>{channel.port1.close();resolve(null)},12000);
+    const channel=new MessageChannel(),t=setTimeout(()=>{channel.port1.close();resolve(null)},20000);
     channel.port1.onmessage=e=>{clearTimeout(t);channel.port1.close();resolve(e.data)};
     registration.active.postMessage({type:'CACHE_PROJECT',url:project},[channel.port2])
    });
