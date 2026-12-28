@@ -2,14 +2,14 @@
 export const DB_NAME='korssd-v18-vault',STORE='vault',KEY='state',EMPTY=()=>({version:18,revision:0,books:{},imported:[]});
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const str=x=>typeof x==='string';
-const triple=(a,test)=>Array.isArray(a)&&a.length===3&&a.every(test);
+const sequence=(a,test,n)=>Array.isArray(a)&&a.length===n&&a.every(test);
 const int=x=>Number.isSafeInteger(x)&&x>=0;
 const clone=x=>JSON.parse(JSON.stringify(x));
 const canon=x=>Array.isArray(x)?'['+x.map(canon).join(',')+']':plain(x)?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':JSON.stringify(x);
 const idOK=x=>str(x)&&/^[a-z0-9][a-z0-9-]{0,99}$/.test(x);
 const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
 export function validateRecord(r){
- if(!plain(r)||!plain(r.project)||!str(r.project.title)||!r.project.title.trim()||!triple(r.project.lessons,l=>plain(l)&&str(l.title)&&l.title.trim()&&str(l.question)&&l.question.trim()&&(l.body===undefined||str(l.body)))||!triple(r.notes,str)||!triple(r.done,x=>typeof x==='boolean')||!str(r.reflection)||!plain(r.rows))throw Error('잘못된 학습 기록');
+ if(!plain(r)||!plain(r.project)||!str(r.project.title)||!r.project.title.trim()||!Array.isArray(r.project.lessons)||r.project.lessons.length<3||r.project.lessons.length>60||!r.project.lessons.every(l=>plain(l)&&str(l.title)&&l.title.trim()&&str(l.question)&&l.question.trim()&&(l.body===undefined||str(l.body)))||!sequence(r.notes,str,r.project.lessons.length)||!sequence(r.done,x=>typeof x==='boolean',r.project.lessons.length)||!str(r.reflection)||!plain(r.rows))throw Error('잘못된 학습 기록');
  for(const [k,v] of Object.entries(r.rows))if(!/^(local|demo([0-9]|1[0-9]|2[0-8]))$/.test(k)||!plain(v)||![1,2,3].includes(v.team)||![1,2,3,4,5].includes(v.score))throw Error('잘못된 응답 기록');
  if(![r.saved,r.answered].every(x=>x===undefined||int(x)))throw Error('잘못된 저장 시각');
  if(r.sync!==undefined){
@@ -36,7 +36,7 @@ export async function legacyBooks(raw,version){
  else throw Error('지원하지 않는 구버전 백업');
  const result=[],occurrences={};
  for(let i=0;i<records.length;i++){
-  const record=validateRecord(records[i]);const h=await digest(record);
+  const record=validateRecord(records[i]);if(record.project.lessons.length!==3)throw Error('잘못된 구버전 활동 수');const h=await digest(record);
   occurrences[h]=(occurrences[h]||0)+1;
   result.push({id:'legacy-'+h+'-'+occurrences[h],source:'V1.'+(version-10)+' / '+(i+1),revision:0,record});
  }
@@ -63,7 +63,7 @@ export async function parseBackup(raw){
  if(p?.version===17)return legacyBooks(p,17);
  return legacyBooks(p,16);
 }
-export function freshRecord(project){return {project:clone(project),notes:['','',''],done:[false,false,false],reflection:'',rows:{}}}
+export function freshRecord(project){return {project:clone(project),notes:project.lessons.map(()=>''),done:project.lessons.map(()=>false),reflection:'',rows:{}}}
 export function openVault(){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB_NAME,1);

@@ -8,22 +8,69 @@ function modeLabel(){$('mode').textContent=server?(online?'로컬 서버 실증'
 modeLabel();
 if(p.period||p.objective||p.meeting||p.safety||p.schedule?.length){
  $('project-details').hidden=false;$('project-meta').textContent=[p.year,p.period,p.participants+(p.unit==='family'?'가족':'명')].filter(Boolean).join(' · ');
- $('project-objective').textContent=p.objective||'';$('project-meeting').textContent=p.meeting||'';$('project-safety').textContent=p.safety||'';
- for(const item of p.schedule||[]){const li=document.createElement('li');li.textContent=item.time+' · '+item.activity;$('project-schedule').append(li)}
+ $('project-objective').textContent=p.objective||'';$('project-meeting').textContent=p.meeting||'';$('project-safety').textContent=p.safety||'';if(p.days&&$('project-schedule-heading')){$('project-schedule-heading').hidden=true;$('project-schedule').hidden=true}
+ for(const item of (p.days?[]:p.schedule)||[]){const li=document.createElement('li');li.textContent=item.time+' · '+item.activity;$('project-schedule').append(li)}
 }
 let book,draft;
 try{({book}=await getOrCreate(p.id,p));draft=structuredClone(book.record)}catch(e){msg('읽기 실패 · 원본 보호 · '+e.message);throw e}
-let scheduled=Promise.resolve(),blocked=false,dirty=false;
-function save(label='자동'){
- dirty=true;
+// Do not assign prior answers to different lessons when a published definition changes.
+if(book.record.project.lessons.length!==p.lessons.length||book.record.project.lessons.some((l,i)=>(l.id||l.title)!==(p.lessons[i].id||p.lessons[i].title))){
+ msg('사업 활동 구성이 변경되었습니다. 기존 기록은 보관함에서 안전하게 백업하세요.');$('save').disabled=true;$('submit').disabled=true;throw Error('project revision mismatch')
+}
+let scheduled=Promise.resolve(),blocked=false;
+const dateText=t=>new Date(t).toLocaleString();
+// A previously cached pre-v6 HTML may briefly coexist with a newer shell.
+if(!$('survey-local')){const el=document.createElement('p');el.id='survey-local';el.setAttribute('role','status');$('response').before(el)}
+function surveyLocal(t){$('survey-local').textContent=t}
+function surveyState(t){$('response').textContent=t;updateRetry()}
+function updateRetry(){$('retry-sync').hidden=!(server&&draft.sync?.pending&&!draft.sync.pending.conflict&&!draft.sync.pending.needsInvite)}
+if(draft.saved)msg('기기 내 학습 기록 불러옴 · '+dateText(draft.saved));
+function save(label='자동',target='learning'){
+ const report=target==='learning'?msg:surveyLocal;
  const task=async()=>{
-  if(blocked)return false;
-  try{const staged=structuredClone(draft);staged.saved=Date.now();book=await updateBook(book.id,book.revision,staged);dirty=false;msg(label+' 저장 성공 · '+new Date(staged.saved).toLocaleString());return true}
-  catch(e){if(e.message==='CONFLICT')blocked=true;msg('저장 실패 · '+(blocked?'다른 탭에서 기록 변경. 현재 입력 백업 후 새로고침':'다른 기록은 유지됨')+' · '+e.message);return false}
+  if(blocked){report('저장 실패 · 다른 탭에서 기록 변경. 현재 입력 백업 후 새로고침');return false;}
+  try{const staged=structuredClone(draft);if(target==='learning')staged.saved=Date.now();book=await updateBook(book.id,book.revision,staged);if(target==='learning')draft.saved=staged.saved;if(target==='learning')msg(label+' 저장 성공 · '+dateText(staged.saved));return true}
+  catch(e){if(e.message==='CONFLICT')blocked=true;report('저장 실패 · '+(blocked?'다른 탭에서 기록 변경. 현재 입력 백업 후 새로고침':'다른 기록은 유지됨')+' · '+e.message);return false}
  };
  scheduled=scheduled.then(task,task);return scheduled;
 }
-p.lessons.forEach((l,i)=>{const sec=document.createElement('section'),h=document.createElement('h2'),q=document.createElement('p'),a=document.createElement('textarea'),c=document.createElement('input');h.textContent=l.title;q.textContent=l.question;a.value=draft.notes[i];a.oninput=()=>{draft.notes[i]=a.value;save()};c.type='checkbox';c.checked=draft.done[i];c.onchange=()=>{draft.done[i]=c.checked;save()};const body=document.createElement('p');body.textContent=l.body||'';sec.append(h,body,q,a,c,' 학습 완료');$('lessons').append(sec)});
+const phases={prepare:'사전학습',experience:'경험·현장탐구',reflect:'성찰',insight:'통찰',growth:'성장·실천'};
+const make=(tag,content,cls)=>{const el=document.createElement(tag);if(content!==undefined)el.textContent=content;if(cls)el.className=cls;return el};
+function link(url,label){
+ try{const u=new URL(url);if(u.protocol!=='https:')return make('span',label);const a=make('a',label);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a}catch{return make('span',label)}
+}
+const media=p.lessons.some(l=>l.photo)?await fetch('../../media/catalog.json').then(r=>r.ok?r.json():{}).catch(()=>({})):{};
+function progress(){if(!$('progress'))return;const n=draft.done.filter(Boolean).length;$('progress').max=p.lessons.length;$('progress').value=n;$('progress-label').textContent=n+' / '+p.lessons.length+' 활동 완료 · '+Math.round(100*n/p.lessons.length)+'%'}
+const groups=new Map();
+if(p.days&&$('overview')){
+ $('overview').hidden=false;
+ const all=[{day:0,title:'출발 전 | 사전학습',focus:'여행 준비와 탐구 질문',safety:''},...p.days];
+ for(const d of all){
+  const group=make('div');group.id='day-'+d.day;const head=make('div',undefined,'day-head');head.append(make('h2',d.day===0?d.title:d.day+'일차 · '+d.title),make('p',d.focus));
+  if(d.safety)head.append(make('p','안전 포인트 · '+d.safety,'safety'));
+  const rows=(p.schedule||[]).filter(x=>x.day===d.day);
+  if(rows.length){const ul=make('ul');for(const row of rows){const li=make('li');li.append(make('strong',row.time+' · '),document.createTextNode(row.activity));ul.append(li)}head.append(ul)}
+  group.append(head);$('lessons').append(group);groups.set(d.day,group);
+  const a=make('a',d.day===0?'출발 전':d.day+'일차');a.href='#day-'+d.day;$('day-nav').append(a)
+ }
+ progress();
+}
+p.lessons.forEach((l,i)=>{
+ const sec=make('section',undefined,'lesson-card'),h=make('h2',l.title==='성찰'?'활동별 성찰':l.title),q=make('label',l.question),a=make('textarea'),c=make('input');
+ if(l.phase)sec.append(make('span',phases[l.phase]||'학습','badge'));
+ sec.append(h);
+ const credit=media[l.photo];if(credit&&/^[a-z0-9-]+$/.test(l.photo)){
+  const fig=make('figure'),img=make('img');img.src='../../media/'+l.photo+'.jpg';img.alt=credit.alt;img.loading='lazy';img.decoding='async';
+  const cap=make('figcaption');cap.append(link(credit.page,credit.title.replace(/^File:/,'')),' · '+credit.artist+' · ',link(credit.license_url,credit.license),' · '+credit.changes);fig.append(img,cap);sec.append(fig)
+ }
+ sec.append(make('p',l.body||''));
+ if(l.mission)sec.append(make('p','현장 미션 · '+l.mission,'mission'));
+ if(l.source){const source=make('p',undefined,'hint');source.append(link(l.source,'공식 학습 출처 ↗'));sec.append(source)}
+ a.id='activity-note-'+i;a.setAttribute('aria-label',l.title+' 기록');a.value=draft.notes[i];a.placeholder='관찰한 사실과 나의 생각을 기록해 보세요.';a.oninput=()=>{draft.notes[i]=a.value;save()};
+ q.htmlFor=a.id;c.type='checkbox';c.id='activity-done-'+i;c.checked=draft.done[i];c.onchange=()=>{draft.done[i]=c.checked;progress();save()};const check=make('label');check.append(c,' 학습 완료');
+ sec.append(q,a,check);(groups.get(l.day)||$('lessons')).append(sec)
+});
+progress();
 $('reflection').value=draft.reflection;$('reflection').oninput=e=>{draft.reflection=e.target.value;save()};$('save').onclick=()=>save('수동');
 if(draft.rows.local){$('score').value=draft.rows.local.score;$('team').value=draft.rows.local.team}
 $('invite-wrap').hidden=!secure;
@@ -36,7 +83,7 @@ $('prepare-invite').onclick=async()=>{
   const invite=$('invite').value.trim();if(!/^[A-Za-z0-9_-]{24,40}$/.test(invite))throw Error('코드 형식');
   const hash=await fingerprint(invite);let info;
   try{
-   const r=await fetch('../../api/invite-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:p.id,invite})});
+   const r=await postWithTimeout('../../api/invite-status',{project:p.id,invite});
    if(!r.ok){$('invite-info').textContent='코드가 유효하지 않습니다';verifiedInvite=null;return}
    info=await r.json();online=true;
   }catch{
@@ -52,22 +99,26 @@ $('prepare-invite').onclick=async()=>{
    if(draft.sync.pending.inviteHash!==hash)throw Error('보관 코드 불일치');
    draft.sync.pending.invite=invite;delete draft.sync.pending.needsInvite;
   }
-  if(!await save('코드 확인'))throw Error('기기 저장 실패');
+  if(!await save('코드 확인','survey'))throw Error('기기 저장 실패');
   verifiedInvite={invite,hash,revision:info.revision,team:info.team};$('team').value=String(info.team);$('invite-info').textContent='코드 확인 완료 · '+info.team+'팀'+(online?'':' · 오프라인 확인, 서버 승인 대기');
-  sync()
+  updateRetry();sync()
  }catch(e){verifiedInvite=null;$('invite-info').textContent='코드 확인 실패 · '+e.message}
 };
 let busy=false;
+async function postWithTimeout(url,payload){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ try{return await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal})}finally{clearTimeout(timer)}
+}
 async function sync(){
  await scheduled;if(!server||busy||blocked||!draft.sync?.pending||draft.sync.pending.conflict||(secure&&!draft.sync.pending.invite))return;busy=true;
  const sent=structuredClone(draft.sync.pending);
  try{
-  const r=await fetch('../../api/response',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(secure?{project:sent.project,invite:sent.invite,score:sent.score,revision:sent.revision}:sent)});
-  if(r.status===409){verifiedInvite=null;draft.sync.pending.conflict=true;await save('충돌 보존');$('response').textContent='서버 충돌 · 기존 응답 유지. 코드를 다시 확인 후 수정하세요';return}
+  const r=await postWithTimeout('../../api/response',secure?{project:sent.project,invite:sent.invite,score:sent.score,revision:sent.revision}:sent);
+  if(r.status===409){verifiedInvite=null;draft.sync.pending.conflict=true;await save('충돌 보존','survey');surveyState('서버 충돌 · 기존 응답 유지. 코드를 다시 확인 후 수정하세요');return}
   if(!r.ok)throw Error('HTTP '+r.status);
   online=true;modeLabel();
-  if(JSON.stringify(draft.sync.pending)===JSON.stringify(sent)){draft.sync.pending=null;if(secure&&draft.sync.confirmed?.hash===sent.inviteHash)draft.sync.confirmed.revision=sent.revision;if(await save('동기화')){if(secure&&verifiedInvite?.invite===sent.invite)verifiedInvite.revision=sent.revision;$('response').textContent='서버 저장 성공'}else draft.sync.pending=sent}
- }catch{$('response').textContent='동기화 대기 · 연결 복구 후 재시도'}finally{busy=false}
+  if(JSON.stringify(draft.sync.pending)===JSON.stringify(sent)){draft.sync.pending=null;if(secure&&draft.sync.confirmed?.hash===sent.inviteHash)draft.sync.confirmed.revision=sent.revision;if(await save('동기화','survey')){if(secure&&verifiedInvite?.invite===sent.invite)verifiedInvite.revision=sent.revision;surveyState('서버 저장 성공')}else{draft.sync.pending=sent;surveyState('서버 응답 수신 · 기기 확인 기록 저장 실패. 백업 후 다시 시도')}}
+ }catch{surveyState('동기화 대기 · 연결 복구 후 재시도')}finally{busy=false}
 }
 $('submit').onclick=async()=>{
  const score=Number($('score').value),team=Number($('team').value);
@@ -77,12 +128,15 @@ $('submit').onclick=async()=>{
  if(secure&&(!verifiedInvite||verifiedInvite.invite!==$('invite').value.trim())){$('response').textContent='먼저 익명 응답코드를 확인하세요';return}
  draft.rows.local={score,team};draft.answered=Date.now();
  if(server){draft.sync??={device:crypto.randomUUID(),revision:0,pending:null};draft.sync.revision=secure?verifiedInvite.revision+1:draft.sync.revision+1;draft.sync.pending={project:p.id,device:draft.sync.device,score,team,revision:draft.sync.revision};if(secure){draft.sync.pending.invite=verifiedInvite.invite;draft.sync.pending.inviteHash=verifiedInvite.hash}}
- if(await save('응답')){$('response').textContent=server?'동기화 대기':'기기 내 응답 저장 성공';sync()}
+ if(await save('응답','survey')){surveyLocal('기기 내 응답 저장 성공 · '+dateText(draft.answered));surveyState(server?'동기화 대기':'기기 내 응답 저장 성공 · 서버 미전송');sync()}else surveyState('기기 저장 실패 · 입력 백업 후 다시 시도')
 };
 $('backup').onclick=()=>downloadJSON('KORSSD-current-draft.json',{version:18,revision:0,books:{[book.id]:{...book,record:draft}},imported:[]});
 async function reconnect(){
- const m=await probeMode();server=m.server;secure=m.secure;known=m.known;online=m.online;modeLabel();$('invite-wrap').hidden=!secure;$('team').disabled=secure;sync()
+ const m=await probeMode();server=m.server;secure=m.secure;known=m.known;online=m.online;modeLabel();$('invite-wrap').hidden=!secure;$('team').disabled=secure;updateRetry();sync()
 }
 window.addEventListener('online',reconnect);window.addEventListener('offline',()=>{online=false;modeLabel()});$('retry-sync').onclick=reconnect;
-if(draft.sync?.pending){$('response').textContent=draft.sync.pending.conflict?'서버 충돌 · 코드 재확인 필요':draft.sync.pending.needsInvite?'미전송 · 코드 재입력 필요':'동기화 대기 · 연결 복구 후 재시도'}
+if(draft.rows.local&&draft.answered)surveyLocal('기기 내 응답 저장 성공 · '+dateText(draft.answered));
+if(draft.sync?.pending)surveyState(draft.sync.pending.conflict?'서버 충돌 · 코드 재확인 필요':draft.sync.pending.needsInvite?'미전송 · 코드 재입력 필요':'동기화 대기 · 연결 복구 후 재시도');
+else if(draft.rows.local)surveyState(server&&draft.sync?.revision>0?'기기 기록상 이전 서버 저장 완료':'기기 내 응답 저장 성공 · 서버 미전송');
+else updateRetry();
 setInterval(sync,5000);sync();prepareOffline($('offline-state'));
