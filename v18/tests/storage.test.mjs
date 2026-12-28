@@ -37,3 +37,9 @@ test('multi-day 18-activity records preserve final note, completion and backup; 
  assert.equal(restored[0].record.notes[17],'마지막 활동');assert.equal(restored[0].record.done[17],true);
  assert.throws(()=>validateRecord({...r,notes:['','','']}));await assert.rejects(()=>legacyBooks(r,16));
 });
+test('quiz answers use stable IDs and survive backup; reject invalid options and unknown questions',async()=>{
+ const project={title:'합성',lessons:Array.from({length:3},(_,i)=>({id:'slot-'+i,title:'T'+i,question:'Q',...(i===0?{learning:{quiz:[{id:'quiz-a',options:['A','B'],correct:1}]}}:{})}))};
+ const r={...freshRecord(project),quiz_answers:{'slot-0:quiz-a':1}};const b={id:'demo',source:'synthetic',revision:0,record:r};
+ const v=(await mergeBooks(EMPTY(),[b])).vault;assert.equal((await parseBackup(JSON.stringify(v)))[0].record.quiz_answers['slot-0:quiz-a'],1);
+ assert.throws(()=>validateRecord({...r,quiz_answers:{'slot-0:quiz-a':2}}));assert.throws(()=>validateRecord({...r,quiz_answers:{'slot-1:unknown':0}}));
+});

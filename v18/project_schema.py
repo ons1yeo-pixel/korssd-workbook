@@ -18,6 +18,43 @@ def text(v,field,limit,required=True):
 def project_id(v):
  if not isinstance(v,str) or not ID_RE.fullmatch(v) or v.endswith('-'):raise ValueError('사업코드')
  return v
+def source_url(v):
+ u=text(v,'학습 출처',350)
+ if not u.startswith('https://') or any(c.isspace() for c in u):raise ValueError('학습 출처 주소')
+ return u
+def learning_card(d):
+ if not isinstance(d,dict) or set(d)!={'lead','minutes','caption','facts','misconception','observations','quiz','sources'}:raise ValueError('교육 모듈 구성')
+ r={'lead':text(d['lead'],'핵심 질문',200),'minutes':number(d['minutes'],'권장 학습시간',1,30),'caption':text(d['caption'],'사진 관찰 해설',350,False)}
+ facts=d['facts']
+ if not isinstance(facts,list) or not 1<=len(facts)<=5:raise ValueError('핵심 지식 카드')
+ r['facts']=[]
+ for f in facts:
+  if not isinstance(f,dict) or set(f)!={'title','text'}:raise ValueError('핵심 지식 카드')
+  r['facts'].append({'title':text(f['title'],'핵심어',80),'text':text(f['text'],'핵심 설명',500)})
+ m=d['misconception']
+ if not isinstance(m,dict) or set(m)!={'myth','fact'}:raise ValueError('오해 대 사실')
+ r['misconception']={k:text(m[k],'오해 대 사실',450) for k in ('myth','fact')}
+ o=d['observations']
+ if not isinstance(o,list) or not 1<=len(o)<=5:raise ValueError('현장 관찰')
+ r['observations']=[text(x,'현장 관찰',350) for x in o]
+ q=d['quiz']
+ if not isinstance(q,list) or not 1<=len(q)<=5:raise ValueError('퀴즈 구성')
+ r['quiz']=[]
+ for x in q:
+  if not isinstance(x,dict) or set(x)!={'id','prompt','options','correct','explanation'}:raise ValueError('퀴즈 항목')
+  opts=x['options']
+  if not isinstance(opts,list) or not 2<=len(opts)<=5:raise ValueError('선택지')
+  opts=[text(t,'선택지',200) for t in opts]
+  if len(set(opts))!=len(opts):raise ValueError('선택지 중복')
+  r['quiz'].append({'id':project_id(x['id']),'prompt':text(x['prompt'],'퀴즈 질문',350),'options':opts,'correct':number(x['correct'],'정답 인덱스',0,len(opts)-1),'explanation':text(x['explanation'],'정답 해설',500)})
+ if len({x['id'] for x in r['quiz']})!=len(r['quiz']):raise ValueError('퀴즈 ID 중복')
+ sources=d['sources']
+ if not isinstance(sources,list) or not 1<=len(sources)<=5:raise ValueError('출처 목록')
+ r['sources']=[]
+ for x in sources:
+  if not isinstance(x,dict) or set(x)!={'name','url'}:raise ValueError('출처')
+  r['sources'].append({'name':text(x['name'],'출처명',120),'url':source_url(x['url'])})
+ return r
 def validate_project(p,legacy=False):
  if not isinstance(p,dict):raise ValueError('사업정보')
  allowed={'id','title','participants','lessons','type','year','unit','period','objective','meeting','safety','schedule','demo','schema_version','days'}
@@ -36,7 +73,7 @@ def validate_project(p,legacy=False):
  if not isinstance(lessons,list) or not 3<=len(lessons)<=MAX_LESSONS:raise ValueError('활동은 3~60개')
  result['lessons']=[]
  for i,l in enumerate(lessons):
-  if not isinstance(l,dict) or set(l)-{'title','body','question','day','phase','mission','source','photo','id','extra_questions'}:raise ValueError('활동정보')
+  if not isinstance(l,dict) or set(l)-{'title','body','question','day','phase','mission','source','photo','id','extra_questions','learning'}:raise ValueError('활동정보')
   item={'title':text(l.get('title'),'활동 제목',100),'body':text(l.get('body',''),'활동 내용',4000,not legacy),'question':text(l.get('question'),'탐구 질문',400)}
   if 'id' in l:item['id']=project_id(l['id'])
   if 'day' in l:item['day']=number(l['day'],'활동 일차',0,30)
@@ -60,6 +97,9 @@ def validate_project(p,legacy=False):
     questions.append({'id':project_id(x['id']),'prompt':text(x['prompt'],'심화 질문',400)})
    if len({x['id'] for x in questions})!=len(questions):raise ValueError('심화 질문 ID 중복')
    item['extra_questions']=questions
+  if 'learning' in l:
+   if 'id' not in item:raise ValueError('교육 모듈 활동 ID 필요')
+   item['learning']=learning_card(l['learning'])
   result['lessons'].append(item)
  keys=[l['id'] for l in result['lessons'] if 'id' in l]
  if keys and (len(keys)!=len(lessons) or len(set(keys))!=len(keys)):raise ValueError('활동 식별자 중복 또는 누락')

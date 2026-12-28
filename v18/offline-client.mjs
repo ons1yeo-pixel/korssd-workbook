@@ -32,7 +32,7 @@ export async function prepareOffline(label){
     channel.port1.onmessage=e=>{clearTimeout(t);channel.port1.close();resolve(e.data)};
     registration.active.postMessage({type:'CACHE_PROJECT',url:project},[channel.port2])
    });
-   if(reply?.revision===9){result=reply.ok===true;break}
+   if(reply?.revision===10){result=reply.ok===true;break}
    if(!navigator.onLine)break;
    await new Promise(r=>setTimeout(r,500));
   }
@@ -40,7 +40,7 @@ export async function prepareOffline(label){
   if(await cache.match(project)&&cfg){
    const p=await cfg.json(),ids=[...new Set((p.lessons||[]).map(l=>l.photo).filter(Boolean))];
    const images=await Promise.all(ids.map(id=>cache.match(new URL('../../media/'+id+'.jpg',project).href)));
-   const modules=await Promise.all(['app.mjs','storage.mjs','offline-client.mjs'].map(f=>caches.match(new URL('../../rev9/'+f,project).href)));
+   const modules=await Promise.all(['app.mjs','storage.mjs','offline-client.mjs'].map(f=>caches.match(new URL('../../rev10/'+f,project).href)));
    if(images.every(Boolean)&&modules.every(Boolean)){label.textContent=result?'오프라인 준비 완료 · 이 사업 자료 저장됨':'오프라인 자료 사용 중 · 기존 저장본';return true}
   }
   label.textContent='오프라인 준비 미완료 · 온라인에서 다시 열어 주세요';return false;

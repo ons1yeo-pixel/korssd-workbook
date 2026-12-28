@@ -1,0 +1,74 @@
+{
+  "kyushu-national-museum": {
+    "title": "규슈국립박물관 | 아시아 문화 교류",
+    "body": "규슈국립박물관 상설 문화교류 전시는 일본 문화가 아시아와 유럽의 교류 속에서 형성된 과정을 유물과 시대별 자료로 소개한다. 다자이후의 입지와 바닷길을 연결해 관찰한다.",
+    "question": "비슷한 유물의 형태나 재료에서 문화 교류의 가능성을 어떻게 추론할 수 있을까?",
+    "mission": "허용된 전시 안내문에서 출처와 시대가 확인되는 유물 하나를 골라 교류의 단서를 기록한다.",
+    "source": "https://www.kyuhaku.jp/en/exhibition/exhibition_info01.html",
+    "phase": "experience",
+    "extra_questions": [
+      {
+        "id": "analysis",
+        "prompt": "한국과 일본의 유물이 비슷할 때 교류를 판단하려면 어떤 추가 증거가 필요할까?"
+      },
+      {
+        "id": "application",
+        "prompt": "우리 지역 박물관에서 동아시아 교류를 보여 줄 대상을 하나 제안해 보자."
+      }
+    ]
+  },
+  "kumamoto-castle": {
+    "title": "구마모토성 | 지진 이후 문화유산 복원",
+    "body": "구마모토성은 2016년 지진으로 여러 부분이 손상되었고 천수각 복원 등 재건 과정이 이어졌다. 원래 남아 있는 구조와 복원된 부분을 구별하는 학습이 가능하다.",
+    "question": "재난 피해 문화유산을 복원할 때 안전과 역사적 진정성을 어떻게 함께 고려할까?",
+    "mission": "허용된 공개 동선에서 성벽·보수 표시·복원 전후 자료를 비교한다.",
+    "source": "https://castle.kumamoto-guide.jp/en/about/",
+    "phase": "experience",
+    "extra_questions": [
+      {
+        "id": "analysis",
+        "prompt": "재건된 외관과 역사적 구조물은 어떤 점에서 서로 다른 증거가 될까?"
+      },
+      {
+        "id": "application",
+        "prompt": "지역의 오래된 건축물 보존 계획을 세운다면 안전 검토 항목을 무엇으로 정할까?"
+      }
+    ]
+  },
+  "aso-geology": {
+    "title": "아소 | 칼데라와 지속 가능한 지역생활",
+    "body": "아소쿠주 국립공원은 큰 칼데라와 중앙 화산군, 주변의 초원과 물 자원을 품고 있다. 화산 지형이 지역 생활에 제공하는 혜택과 위험을 함께 탐구한다.",
+    "question": "화산 지형과 초원이 사람들의 생활에 주는 혜택과 위험은 무엇일까?",
+    "mission": "안전한 지정 전망대 또는 방문자센터의 지형 모형에서 칼데라·화산·초원을 구분한다.",
+    "source": "https://www.env.go.jp/en/park/aso/data/mtasovc/aso-kuju.html",
+    "phase": "experience",
+    "extra_questions": [
+      {
+        "id": "analysis",
+        "prompt": "칼데라와 개별 분화구를 같은 개념으로 설명하면 어떤 오류가 생길까?"
+      },
+      {
+        "id": "application",
+        "prompt": "화산 접근이 제한될 경우에도 학습목표를 유지할 대체 활동을 설계해 보자."
+      }
+    ]
+  },
+  "nagasaki-peace": {
+    "title": "나가사키 원폭자료관 | 평화와 기억",
+    "body": "나가사키시의 박물관은 원폭 피해의 역사와 생존자 기억을 보존하고 평화의 가치를 전달한다. 학생의 연령과 정서적 특성을 고려해 사람과 공동체의 회복에 초점을 맞춘다.",
+    "question": "전쟁의 기억을 보존하는 활동이 평화로운 미래에 기여할 수 있는 이유는?",
+    "mission": "자극적 영상이나 피해자 사진 수집 대신 학교가 승인한 안내와 생존자 증언의 의미를 자신의 말로 기록한다.",
+    "source": "https://nagasakipeace.jp/en/visit/abm",
+    "phase": "experience",
+    "extra_questions": [
+      {
+        "id": "analysis",
+        "prompt": "기억을 전시하는 자료와 개인의 증언은 어떤 서로 다른 관점을 제공할까?"
+      },
+      {
+        "id": "application",
+        "prompt": "갈등을 줄이는 작은 실천을 학교에서 어떻게 시도할 수 있을까?"
+      }
+    ]
+  }
+}

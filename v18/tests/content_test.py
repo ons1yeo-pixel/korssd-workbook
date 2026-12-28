@@ -8,6 +8,11 @@ class ContentTest(unittest.TestCase):
   plan=json.loads((ROOT/'itinerary-definitions'/'kansai-study-demo.json').read_text())
   p=compile_plan(plan);self.assertEqual(p['demo'],True);self.assertEqual(len(p['days']),4);self.assertEqual(len(p['lessons']),18)
   self.assertEqual(len(p['schedule']),19);self.assertEqual(sum(len(l['extra_questions']) for l in p['lessons']),36)
+  modules=[l for l in p['lessons'] if 'learning' in l]
+  self.assertEqual([l['id'] for l in modules],['arashiyama-bridge','arashiyama-bamboo','kiyomizu','doshisha','kyoto-reflect'])
+  self.assertTrue(all(l['day']==2 for l in modules));self.assertEqual(sum(len(l['learning']['quiz']) for l in modules),10);self.assertEqual(sum(len(l['learning']['facts']) for l in modules),15)
+  bad=json.loads(json.dumps(p));bad['lessons'][6]['learning']['quiz'][0]['correct']=8
+  with self.assertRaises(ValueError):validate_project(bad)
   self.assertEqual({x['photo'] for x in p['lessons'] if 'photo' in x},set(media_catalog()))
   self.assertTrue(all((ROOT/'media'/(id+'.jpg')).is_file() for id in media_catalog()))
   self.assertEqual([l['day'] for l in p['lessons'] if l['id'] in ['arashiyama-bamboo','kiyomizu','doshisha']],[2,2,2])

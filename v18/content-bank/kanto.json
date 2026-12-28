@@ -1,0 +1,74 @@
+{
+  "tokyo-national-museum": {
+    "title": "도쿄국립박물관 | 문화유산의 교류",
+    "body": "도쿄국립박물관의 소장품은 일본을 중심으로 아시아의 미술·고고 자료를 포함한다. 시대·지역·재료가 다른 유물을 비교하고 전시 설명의 근거를 확인한다.",
+    "question": "유물의 재료·형태·사용 목적을 비교하면 어떤 문화적 단서를 발견할 수 있을까?",
+    "mission": "전시 안내를 읽고 같은 유형의 유물 두 점을 비교하여 관찰한 사실을 정리한다.",
+    "source": "https://www.tnm.jp/modules/r_free_page/?id=156&lang=en",
+    "phase": "experience",
+    "extra_questions": [
+      {
+        "id": "analysis",
+        "prompt": "서로 다른 시대와 지역의 유물을 단순히 우열로 비교하는 것은 왜 적절하지 않을까?"
+      },
+      {
+        "id": "application",
+        "prompt": "전시물 해설의 출처와 시대 정보를 기록하는 작은 박물관 보고서를 만들어 보자."
+      }
+    ]
+  },
+  "tokyo-nature-science": {
+    "title": "국립과학박물관 | 지구와 생명의 연결",
+    "body": "일본관과 지구관의 전시는 자연환경, 생물의 변화, 과학기술을 연결해 설명한다. 표본과 모형을 해석하면서 관찰과 추론을 구별한다.",
+    "question": "전시 표본에서 관찰한 사실과 과학적으로 추론한 해석은 어떻게 구분할 수 있을까?",
+    "mission": "현장 전시 또는 공식 표본 검색에서 표본 하나를 찾아 이름·환경·관찰 근거를 기록한다.",
+    "source": "https://www.kahaku.go.jp/english/tenji/dbpermanent.html",
+    "phase": "experience",
+    "extra_questions": [
+      {
+        "id": "analysis",
+        "prompt": "표본 한 점만으로 전체 생물 다양성을 설명하기 어려운 이유는 무엇일까?"
+      },
+      {
+        "id": "application",
+        "prompt": "우리 지역 생물 관찰 기록에 적용할 조사 기준을 정해 보자."
+      }
+    ]
+  },
+  "miraikan-technology": {
+    "title": "미라이칸 | 인간과 미래 기술",
+    "body": "일본과학미래관은 로봇 및 첨단 과학 전시를 통해 미래 사회에서 기술과 인간의 관계를 탐구하게 한다. 기술 성능뿐 아니라 사용자, 접근성, 사회적 책임을 고려한다.",
+    "question": "로봇이나 디지털 기술이 사람들의 생활을 개선하려면 무엇을 고려해야 할까?",
+    "mission": "전시 또는 시연에서 해결하려는 문제·사용자·기술의 한계 한 가지씩을 기록한다.",
+    "source": "https://www.miraikan.jst.go.jp/en/exhibitions/future/",
+    "phase": "experience",
+    "extra_questions": [
+      {
+        "id": "analysis",
+        "prompt": "편의성이 높은 기술이라도 모든 사람에게 같은 혜택을 주지 않을 수 있는 이유는?"
+      },
+      {
+        "id": "application",
+        "prompt": "학교에서 필요한 기술 서비스를 하나 설계하고 접근성·개인정보 보호 기준을 제안한다."
+      }
+    ]
+  },
+  "yokohama-port": {
+    "title": "요코하마항 | 개항과 도시 변화",
+    "body": "요코하마시 공식 항만 안내는 항구가 국제무역과 도시 성장에 역할을 했음을 설명하며, 현대 항만과 수변 재개발의 변화를 다룬다.",
+    "question": "항만의 산업적 기능이 도시의 생활·문화 공간으로 확장되는 과정은 어떠한가?",
+    "mission": "허용된 수변 보행로에서 역사 건축, 현대 이용 공간의 관찰 증거를 하나씩 찾는다.",
+    "source": "https://www.city.yokohama.lg.jp/lang/overseas/port/about_us/history/history.html",
+    "phase": "experience",
+    "extra_questions": [
+      {
+        "id": "analysis",
+        "prompt": "고베 또는 포항의 항만과 비교할 때 공통되는 변화와 지역별 다른 점은 무엇일까?"
+      },
+      {
+        "id": "application",
+        "prompt": "수변 공간이 산업과 관광, 주민 안전을 함께 고려하려면 어떤 설계가 필요할까?"
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-name: V1.8 phase 1-9 quality gate (no deployment)
+name: V1.8 phase 1-10 quality gate (no deployment)
 on:
   push:
     branches: [feature/korssd-v1-8-phase1-2]
@@ -34,6 +34,7 @@ jobs:
       - run: python v18/tests/tls_test.py
       - run: python v18/tests/gate_test.py
       - run: python v18/tests/content_test.py
+      - run: python v18/tests/regional_test.py
       - run: npx playwright install --with-deps "${{ matrix.browser }}"
       - run: node v18/tests/browser.cjs
       - run: node v18/tests/creator.cjs
