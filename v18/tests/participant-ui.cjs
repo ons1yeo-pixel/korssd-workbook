@@ -1,0 +1,31 @@
+const playwright=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),{spawn}=require('node:child_process');
+const root=path.resolve(__dirname,'../..'),port='18789',base='http://127.0.0.1:'+port,engine=process.env.BROWSER||'chromium';
+const proc=spawn(process.env.PYTHON||'python3',['-m','http.server',port,'--bind','127.0.0.1'],{cwd:root,stdio:'ignore'});
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{let browser;try{
+ for(let i=0;i<100;i++){try{if((await fetch(base+'/v18/projects/germany/')).ok)break}catch{};await pause(50)}
+ browser=await playwright[engine].launch({executablePath:engine==='chromium'?process.env.CHROMIUM:undefined});
+ const context=await browser.newContext({viewport:{width:375,height:812}}),p=await context.newPage();
+ await p.goto(base+'/v18/projects/germany/');await p.waitForSelector('#lessons textarea');
+ assert.match(await p.innerText('#mode'),/정적 시연/);
+ assert.equal(await p.isHidden('#retry-sync'),true);
+ assert.equal(await p.isHidden('#invite-wrap'),true);
+ assert.match(await p.innerText('#lessons'),/활동별 성찰/);
+ assert.match(await p.locator('section').filter({has:p.locator('#reflection')}).innerText(),/종합 성찰·실천계획/);
+ assert.match(await p.innerText('label[for=team]'),/소속팀/);
+ assert.match(await p.locator('#score option[value="1"]').textContent(),/매우 불만족/);
+ assert.match(await p.locator('#score option[value="5"]').textContent(),/매우 만족/);
+ await p.fill('#reflection','합성 모바일 성찰');await p.click('#save');
+ await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('수동 저장 성공'));
+ const learning=await p.innerText('#status');
+ await p.selectOption('#score','4');await p.selectOption('#team','2');await p.click('#submit');
+ await p.waitForFunction(()=>document.querySelector('#response').textContent.includes('서버 미전송'));
+ assert.match(await p.innerText('#survey-local'),/기기 내 응답 저장 성공/);assert.equal(await p.innerText('#status'),learning);
+ assert.equal(await p.isHidden('#retry-sync'),true);
+ await p.reload();await p.waitForSelector('#lessons textarea');
+ assert.equal(await p.inputValue('#reflection'),'합성 모바일 성찰');assert.equal(await p.inputValue('#score'),'4');assert.equal(await p.inputValue('#team'),'2');
+ assert.match(await p.innerText('#survey-local'),/기기 내 응답 저장 성공/);assert.match(await p.innerText('#response'),/서버 미전송/);
+ assert.equal(await p.isHidden('#retry-sync'),true);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ console.log('PASS actual '+engine+': mobile 375px, distinct learning/survey status, visible labels, static retry hidden, record retained after reload');
+ }catch(e){console.error(e);process.exitCode=1}finally{if(browser)await browser.close();proc.kill()}})();

@@ -1,0 +1,75 @@
+name: V1.8 phase 1-13 quality gate (no deployment)
+on:
+  push:
+    branches: [feature/korssd-v1-8-phase1-2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: python v18/build.py
+      - run: node --test v18/tests/storage.test.mjs v18/tests/idb.test.mjs v18/tests/report.test.mjs
+      - run: python v18/tests/server_test.py
+      - run: python v18/tests/creator_test.py
+      - run: python v18/tests/secure_test.py
+      - run: python v18/tests/recovery_test.py
+      - run: python v18/tests/tls_test.py
+      - run: python v18/tests/gate_test.py
+      - run: python v18/tests/content_test.py
+      - run: python v18/tests/regional_test.py
+      - run: npx playwright install --with-deps "${{ matrix.browser }}"
+      - run: node v18/tests/browser.cjs
+      - run: node v18/tests/creator.cjs
+      - run: node v18/tests/secure.cjs
+      - run: node v18/tests/offline.cjs
+      - run: node v18/tests/restart.cjs
+      - run: node v18/tests/participant-ui.cjs
+      - run: node v18/tests/content.cjs
+      - run: node v18/tests/phase9.cjs
+      - run: node v18/tests/cache_resilience.cjs
+      - run: node v18/tests/learning_outcomes.cjs
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v18-failure-${{ matrix.browser }}
+          path: test-results/
+          if-no-files-found: ignore
+  candidate:
+    needs: verify
+    if: ${{ needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GATE_RESULT: ${{ needs.verify.result }}
+      GATE_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python v18/build.py
+      - run: python v18/package_release.py
+      - run: python v18/tests/static_smoke.py release-candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v18-static-synthetic-candidate-${{ github.sha }}
+          path: release-candidate/
+          include-hidden-files: true

@@ -1,1 +1,22 @@
 node_modules/
+
+# Local V1.8 data and private outputs
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+__pycache__/
+test-results/
+playwright-report/
+
+# Runtime-generated project content stays on local demo machine
+v18/runtime/
+
+# QA candidate artifact; not a deployment
+release-candidate/
+
+# Offline server recovery bundles (use external private directory)
+recovery-bundle*/
+recovered-server*/

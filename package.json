@@ -6,8 +6,9 @@
     "test": "node test.cjs"
   },
   "devDependencies": {
+    "fake-indexeddb": "6.2.9",
     "jsqr": "1.4.0",
-    "pngjs": "7.0.0",
-    "playwright": "1.62.1"
+    "playwright": "1.62.1",
+    "pngjs": "7.0.0"
   }
 }
