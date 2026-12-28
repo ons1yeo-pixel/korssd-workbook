@@ -1,0 +1,42 @@
+{
+  "kansai-day-1-ko-v1": {
+    "seconds": 127,
+    "sha256": "4e441b8bf1b03f389952ae3b012571baa8f68d3c6a5277022fd8aa79b355fd52",
+    "transcript_sha256": "463971ac2a80cb0dc039dd700cc78178a84453a9bde06e2bd0bac3e0239f174b",
+    "bytes": 637316,
+    "voice": "eSpeak NG 1.52.0 한국어 로컬 합성 시연",
+    "generator": "https://github.com/espeak-ng/espeak-ng",
+    "language": "ko-KR",
+    "rights": "KORSSD original educational narration; no external voice recording or music"
+  },
+  "kansai-day-2-ko-v1": {
+    "seconds": 134,
+    "sha256": "cf33ac4db4dc30327ac17acbba46001404560a61df48f07196e3281b870afa0e",
+    "transcript_sha256": "4dcff54baf0d42755ace9ecbd5ddb52fe5043d23066956c39622a2f7e967d755",
+    "bytes": 670316,
+    "voice": "eSpeak NG 1.52.0 한국어 로컬 합성 시연",
+    "generator": "https://github.com/espeak-ng/espeak-ng",
+    "language": "ko-KR",
+    "rights": "KORSSD original educational narration; no external voice recording or music"
+  },
+  "kansai-day-3-ko-v1": {
+    "seconds": 132,
+    "sha256": "3d5eead9496910c7d17aa6506e87b2f2a7f0c111d30d563b2cc737c9372fe15f",
+    "transcript_sha256": "c90c9bf09b6ce04d18da1bc4a212e14fa8020e2f6d6a3d66c6c9c3117f2de2be",
+    "bytes": 661076,
+    "voice": "eSpeak NG 1.52.0 한국어 로컬 합성 시연",
+    "generator": "https://github.com/espeak-ng/espeak-ng",
+    "language": "ko-KR",
+    "rights": "KORSSD original educational narration; no external voice recording or music"
+  },
+  "kansai-day-4-ko-v1": {
+    "seconds": 141,
+    "sha256": "9b41e0eb8d4e2bcbb2537d3873591eb60313aa39ee7106c9a22140bcb052d7f3",
+    "transcript_sha256": "e764cae4b28d52fc82ff977a154c4eb48879c0ae1ae115198b5135a7ea6e2673",
+    "bytes": 704636,
+    "voice": "eSpeak NG 1.52.0 한국어 로컬 합성 시연",
+    "generator": "https://github.com/espeak-ng/espeak-ng",
+    "language": "ko-KR",
+    "rights": "KORSSD original educational narration; no external voice recording or music"
+  }
+}

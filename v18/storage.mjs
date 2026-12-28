@@ -20,6 +20,17 @@ export function validateRecord(r){
   const available=new Map(r.project.lessons.flatMap(l=>(Array.isArray(l.learning?.quiz)?l.learning.quiz:[]).map(q=>[l.id+':'+q.id,q.options?.length])));
   if(!plain(r.quiz_answers)||Object.keys(r.quiz_answers).length>300||Object.entries(r.quiz_answers).some(([k,v])=>!available.has(k)||!Number.isInteger(v)||v<0||v>=available.get(k)))throw Error('잘못된 퀴즈 기록');
  }
+ if(r.assessment!==undefined){
+  const cfg=r.project.assessment,a=r.assessment;
+  if(!plain(cfg)||!idOK(cfg.id)||!Array.isArray(cfg.questions)||cfg.questions.length<4||cfg.questions.length>12||!plain(a)||a.id!==cfg.id||Object.keys(a).length!==3||!own(a,'pre')||!own(a,'post'))throw Error('잘못된 진단 기록');
+  const keys=new Map(cfg.questions.map(q=>[q.id,q.options?.length]));
+  if(keys.size!==cfg.questions.length||cfg.questions.some(q=>!idOK(q.id)||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options?.length))throw Error('잘못된 진단 문항');
+  for(const phase of ['pre','post']){
+   const x=a[phase];
+   if(!plain(x)||Object.keys(x).length!==2||!plain(x.answers)||!(x.submitted===null||int(x.submitted))||Object.entries(x.answers).some(([k,v])=>!keys.has(k)||!Number.isInteger(v)||v<0||v>=keys.get(k))||(x.submitted!==null&&Object.keys(x.answers).length!==keys.size))throw Error('잘못된 진단 응답')
+  }
+  if(a.pre.submitted===null&&(a.post.submitted!==null||Object.keys(a.post.answers).length)||a.post.submitted!==null&&a.post.submitted<a.pre.submitted)throw Error('진단 순서 오류')
+ }
  for(const [k,v] of Object.entries(r.rows))if(!/^(local|demo([0-9]|1[0-9]|2[0-8]))$/.test(k)||!plain(v)||![1,2,3].includes(v.team)||![1,2,3,4,5].includes(v.score)||(v.outcomes!==undefined&&!metrics(v.outcomes)))throw Error('잘못된 응답 기록');
  if(![r.saved,r.answered].every(x=>x===undefined||int(x)))throw Error('잘못된 저장 시각');
  if(r.sync!==undefined){
