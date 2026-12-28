@@ -1,6 +1,7 @@
 // Only public synthetic participant content; never cache authentication, admin, API or submissions.
-const ROOT=new URL(self.registration.scope),SHELL='korssd-v18-shell-v5',PROJECTS='korssd-v18-projects-v1';
-const shell=['app.mjs','storage.mjs','offline-client.mjs','offline.html'].map(s=>new URL(s,ROOT).href);
+const ROOT=new URL(self.registration.scope),SHELL='korssd-v18-shell-v7',PROJECTS='korssd-v18-projects-v1';
+const shell=['app.mjs','storage.mjs','offline-client.mjs','offline.html','media/catalog.json'].map(s=>new URL(s,ROOT).href);
+const mediaPath=u=>u.origin===ROOT.origin&&u.pathname.startsWith(ROOT.pathname)&&/^media\/[a-z0-9-]+\.jpg$/.test(u.pathname.slice(ROOT.pathname.length));
 const clean=url=>{const u=new URL(url);u.search='';u.hash='';return u};
 function projectURL(url){
  const u=clean(url);if(u.origin!==ROOT.origin||!u.pathname.startsWith(ROOT.pathname))return null;
@@ -19,6 +20,7 @@ self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return;
  const u=clean(e.request.url);if(u.origin!==ROOT.origin)return;
  if(shell.includes(u.href)){e.respondWith(caches.open(SHELL).then(async c=>(await c.match(u.href))||fetch(e.request)));return}
+ if(mediaPath(u)){e.respondWith(caches.open(PROJECTS).then(async c=>(await c.match(u.href))||fetch(e.request)));return}
  const key=projectURL(u.href);if(!key)return;
  e.respondWith(fetchFresh(key,e.request).catch(async()=>e.request.mode==='navigate'?(await caches.match(new URL('offline.html',ROOT).href))||new Response('Offline',{status:503}):new Response(JSON.stringify({error:'offline project not cached'}),{status:503,headers:{'Content-Type':'application/json'}})))
 });
@@ -32,6 +34,11 @@ self.addEventListener('message',e=>{
    if(!e.source?.url||projectURL(e.source.url)!==key)throw Error('invalid source');
    const data=new URL('project.json',key).href,c=await caches.open(PROJECTS);
    for(const u of [key,data]){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('network');await c.put(u,r)}
+   const cfg=await (await c.match(data)).json(),catalog=await (await caches.match(new URL('media/catalog.json',ROOT).href)).json();
+   for(const id of new Set((cfg.lessons||[]).map(x=>x.photo).filter(Boolean))){
+    if(!/^[a-z0-9-]+$/.test(id)||!Object.hasOwn(catalog,id))throw Error('unknown photo');
+    const u=new URL('media/'+id+'.jpg',ROOT).href,r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('photo unavailable');await c.put(u,r)
+   }
    reply.postMessage({ok:true})
   }catch{reply.postMessage({ok:false})}
  })())

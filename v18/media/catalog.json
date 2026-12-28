@@ -1,0 +1,92 @@
+{
+  "kobe": {
+    "title": "File:Harborland Kobe Japan01-r.jpg",
+    "artist": "Oilstreet",
+    "license": "CC BY 2.5",
+    "license_url": "https://creativecommons.org/licenses/by/2.5",
+    "page": "https://commons.wikimedia.org/wiki/File:Harborland_Kobe_Japan01-r.jpg",
+    "alt": "고베 하버랜드 수변 도시 전경",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  },
+  "meriken": {
+    "title": "File:Kobe Meriken Park Memorial (2412465541).jpg",
+    "artist": "Stéphane Gallay from Laconnex, Switzerland",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Kobe_Meriken_Park_Memorial_(2412465541).jpg",
+    "alt": "고베 메리켄파크 지진 메모리얼",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  },
+  "dri": {
+    "title": "File:Disaster Reduction and Human Renovation Institution (Earthquake Museum) - panoramio.jpg",
+    "artist": "Daniel Gerhard",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Disaster_Reduction_and_Human_Renovation_Institution_(Earthquake_Museum)_-_panoramio.jpg",
+    "alt": "사람과 방재센터 외관",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  },
+  "bridge": {
+    "title": "File:Arashiyama Togetsukyo-bridge.jpg",
+    "artist": "Tomomarusan",
+    "license": "CC BY 2.5",
+    "license_url": "https://creativecommons.org/licenses/by/2.5",
+    "page": "https://commons.wikimedia.org/wiki/File:Arashiyama_Togetsukyo-bridge.jpg",
+    "alt": "가쓰라강 위 도게츠쿄 다리",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  },
+  "bamboo": {
+    "title": "File:Bamboo Forest, Arashiyama, Kyoto, Japan.jpg",
+    "artist": "Basile Morin",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bamboo_Forest,_Arashiyama,_Kyoto,_Japan.jpg",
+    "alt": "아라시야마 치쿠린 대나무 길",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  },
+  "kyoto": {
+    "title": "File:JAP Kyoto Kiyomizu-dera.jpg",
+    "artist": "Grueslayer",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:JAP_Kyoto_Kiyomizu-dera.jpg",
+    "alt": "기요미즈데라의 사찰과 목조 무대",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  },
+  "doshisha": {
+    "title": "File:170128 Doshisha University Imadegawa Campus Kyoto Japan11s3.jpg",
+    "artist": "663highland",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:170128_Doshisha_University_Imadegawa_Campus_Kyoto_Japan11s3.jpg",
+    "alt": "도시샤대학 이마데가와 캠퍼스",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  },
+  "usj": {
+    "title": "File:USJ Entrance 2026.jpg",
+    "artist": "Sakai Yayoi",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:USJ_Entrance_2026.jpg",
+    "alt": "Universal Studios Japan 입구",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  },
+  "castle": {
+    "title": "File:Osaka Castle in Osaka, Japan.jpg",
+    "artist": "Didier Moïse",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Osaka_Castle_in_Osaka,_Japan.jpg",
+    "alt": "오사카성의 외부 경관",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  },
+  "doto": {
+    "title": "File:Dōtonbori at night, Osaka (19551420339).jpg",
+    "artist": "Kristoffer Trolle",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:D%C5%8Dtonbori_at_night,_Osaka_(19551420339).jpg",
+    "alt": "도톤보리 수로와 도시 상점가",
+    "changes": "모바일용 크기 조정·JPEG 재인코딩"
+  }
+}

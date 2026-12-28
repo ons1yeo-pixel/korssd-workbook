@@ -1,23 +1,31 @@
 import {downloadJSON} from './storage.mjs';
 import {setupAuth,authHeaders,localMode} from './auth-ui.mjs';
 const $=id=>document.getElementById(id),status=t=>$('status').textContent=t;
-for(let i=0;i<3;i++){
+let lessonExtras=[],dayOverview=null;
+function addLesson(data={}){
+ const i=lessonExtras.length,{title,body,question,...extra}=data;lessonExtras.push(extra);
  const field=document.createElement('div');field.className='lesson';
- const h=document.createElement('h3');h.textContent=['사전학습','현장 탐구','성찰·통찰·성장'][i];field.append(h);
+ const h=document.createElement('h3');h.textContent=extra.day!==undefined?'활동 '+(i+1)+' · '+(extra.day===0?'출발 전':extra.day+'일차'):['사전학습','현장 탐구','성찰·통찰·성장'][i]||'추가 활동 '+(i+1);field.append(h);
  for(const [key,desc,max,tag] of [['title','활동 제목',100,'input'],['body','학습 내용',4000,'textarea'],['question','탐구·성찰 질문',400,'textarea']]){
-  const l=document.createElement('label');l.textContent=desc;const el=document.createElement(tag);el.id='lesson-'+i+'-'+key;el.required=true;el.maxLength=max;if(tag==='textarea')el.rows=3;l.append(el);field.append(l)
+  const l=document.createElement('label');l.textContent=desc;const el=document.createElement(tag);el.id='lesson-'+i+'-'+key;el.required=true;el.maxLength=max;if(tag==='textarea')el.rows=3;el.value=data[key]||'';l.append(el);field.append(l)
  }
+ if(extra.mission||extra.photo||extra.source){const note=document.createElement('p');note.className='small';note.textContent='연결된 현장 미션·출처·사진은 그대로 보존됩니다.';field.append(note)}
  $('lesson-fields').append(field)
 }
+function refreshControls(){$('add-lesson').disabled=!!dayOverview||lessonExtras.length>=60;$('remove-lesson').disabled=!!dayOverview||lessonExtras.length<=3}
+for(let i=0;i<3;i++)addLesson();refreshControls();
+$('add-lesson').onclick=()=>{if(!dayOverview&&lessonExtras.length<60)addLesson();refreshControls()};
+$('remove-lesson').onclick=()=>{if(!dayOverview&&lessonExtras.length>3){lessonExtras.pop();$('lesson-fields').lastElementChild.remove()}refreshControls()};
+
 let mode=false,canCreate=false;
 await setupAuth(actor=>{mode=localMode;canCreate=!!actor&&['owner','creator'].includes(actor.role);$('create').disabled=!canCreate;$('list').disabled=!actor;$('mode').textContent=!localMode?'정적 시연 모드 · JSON만 내보낼 수 있음':canCreate?'로컬 서버 연결됨 · 사업 생성 가능':'로컬 서버 연결됨 · 제작자 권한 필요';});
 const token=authHeaders;
 function collect(){
  if(!$('projectForm').reportValidity())throw Error('필수 입력과 가상 자료 확인을 완료하세요');
  const id=$('project-id').value.trim();if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)||id.endsWith('-'))throw Error('사업코드를 확인하세요');
- const schedule=$('schedule').value.split(/\r?\n/).filter(l=>l.trim()).map(line=>{const pos=line.indexOf('|');if(pos<1||!line.slice(pos+1).trim())throw Error('일정은 시각 | 일정 형식입니다');return {time:line.slice(0,pos).trim(),activity:line.slice(pos+1).trim()}});
+ const schedule=$('schedule').value.split(/\r?\n/).filter(l=>l.trim()).map(line=>{let day;if(dayOverview){const j=line.indexOf('|');day=Number(line.slice(0,j).trim());if(!Number.isInteger(day)||day<1||day>dayOverview.length)throw Error('일차 확인');line=line.slice(j+1)}const pos=line.indexOf('|');if(pos<1||!line.slice(pos+1).trim())throw Error('일정은 시각 | 일정 형식입니다');const row={time:line.slice(0,pos).trim(),activity:line.slice(pos+1).trim()};if(dayOverview)row.day=day;return row});
  if(schedule.length>50||schedule.some(x=>x.time.length>40||x.activity.length>250))throw Error('일정 행 수 또는 길이를 확인하세요');
- return {schema_version:18,demo:true,id,title:$('project-title').value.trim(),type:$('type').value,year:Number($('year').value),participants:Number($('participants').value),unit:$('unit').value,period:$('period').value.trim(),objective:$('objective').value.trim(),meeting:$('meeting').value.trim(),safety:$('safety').value.trim(),schedule,lessons:[0,1,2].map(i=>Object.fromEntries(['title','body','question'].map(k=>[k,$('lesson-'+i+'-'+k).value.trim()])))};
+ return {schema_version:18,demo:true,id,title:$('project-title').value.trim(),type:$('type').value,year:Number($('year').value),participants:Number($('participants').value),unit:$('unit').value,period:$('period').value.trim(),objective:$('objective').value.trim(),meeting:$('meeting').value.trim(),safety:$('safety').value.trim(),schedule,...(dayOverview?{days:dayOverview}:{}),lessons:lessonExtras.map((extra,i)=>({...extra,...Object.fromEntries(['title','body','question'].map(k=>[k,$('lesson-'+i+'-'+k).value.trim()]))}))};
 }
 function showResult(id,path){
  if(path!=='/v18/projects/'+id+'/')throw Error('생성 주소 검증 실패');
@@ -41,10 +49,11 @@ $('projectForm').onsubmit=async e=>{
 $('export').onclick=()=>{try{const p=collect();downloadJSON(p.id+'.json',p);status('가상 사업 JSON 내보내기 완료')}catch(e){status('내보내기 실패 · '+e.message)}};
 $('import').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- try{if(f.size>100000)throw Error('파일 크기 제한');const p=JSON.parse(await f.text());if(!Array.isArray(p.lessons)||p.lessons.length!==3)throw Error('활동 3개가 필요합니다');
+ try{if(f.size>100000)throw Error('파일 크기 제한');const p=JSON.parse(await f.text());if(!Array.isArray(p.lessons)||(p.lessons.length<3||p.lessons.length>60))throw Error('활동 3~60개가 필요합니다');
   for(const [k,id] of [['id','project-id'],['title','project-title'],['type','type'],['year','year'],['participants','participants'],['unit','unit'],['period','period'],['objective','objective'],['meeting','meeting'],['safety','safety']])if(p[k]!==undefined)$(id).value=String(p[k]);
-  if(Array.isArray(p.schedule))$('schedule').value=p.schedule.map(x=>x.time+' | '+x.activity).join('\n');
-  p.lessons.forEach((l,i)=>['title','body','question'].forEach(k=>$('lesson-'+i+'-'+k).value=String(l[k]??'')));$('demo-confirm').checked=false;status('초안 읽기 완료 · 확인 및 새 코드로 생성하세요');
+  dayOverview=Array.isArray(p.days)?structuredClone(p.days):null;
+  $('schedule').value=(Array.isArray(p.schedule)?p.schedule:[]).map(x=>(dayOverview?x.day+' | ':'')+x.time+' | '+x.activity).join('\n');
+  $('lesson-fields').replaceChildren();lessonExtras=[];p.lessons.forEach(addLesson);refreshControls();$('demo-confirm').checked=false;status('초안 읽기 완료 · 확인 및 새 코드로 생성하세요');
  }catch(e){status('초안 읽기 실패 · '+e.message)}
 };
 $('list').onclick=async()=>{try{const r=await fetch('api/projects',{headers:token(),cache:'no-store'});if(!r.ok)throw Error('토큰 또는 서버 연결 확인');const data=await r.json(),ul=$('project-list');ul.replaceChildren();for(const p of data.projects){const li=document.createElement('li'),a=document.createElement('a');a.href=p.path;a.textContent=p.title+' · '+p.id;li.append(a);ul.append(li)}status('사업 목록 조회 완료')}catch(e){status('목록 조회 실패 · '+e.message)}};
