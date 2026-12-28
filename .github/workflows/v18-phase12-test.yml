@@ -36,6 +36,7 @@ jobs:
       - run: node v18/tests/creator.cjs
       - run: node v18/tests/secure.cjs
       - run: node v18/tests/offline.cjs
+      - run: node v18/tests/restart.cjs
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
