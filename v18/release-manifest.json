@@ -1,0 +1,28 @@
+{
+  "commit": "939ee8689dd607c3d4df60484d13323b5de81c58",
+  "gate": "success",
+  "mode": "static-synthetic-only",
+  "files": {
+    "index.html": "1959fe6a524526399dfbf48f4b35a33fb0ec42117237a6ffa31b500f13bcb639",
+    "app.js": "094869f37af43b1e6fe0e53c9daa1a3730497ca2530a499054489c4071bc694e",
+    "style.css": "db4fa44777d855c42abf60b5f52bbc31e68c7b940ce7b47f18e9ec7f6466d94b",
+    "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
+    "QR-LICENSE.txt": "4ae388a1bd9e98e32aed1f1eeb77ff619e1033d4071b3f4f83bad3b89152eed4",
+    "v1.6.html": "6febd0869c27e851bdce395009b0523e22fd069cdb7dbff941853785a3492167",
+    "v18/index.html": "9721f2715794a14d9ad5145722ca2dc9d9435d78b1c005646c226f6a865b26c0",
+    "v18/admin.html": "dffc091b3ab5260a5c196c0d1ecd99e108e90a639591fcf1bc0180aad548bae1",
+    "v18/creator.html": "73ed2f9cbd5fd8daec2062ad93b0fd9356affcde373a6085d974aef54c6b8636",
+    "v18/creator.css": "36d2b83b6e369a77f554b84b6138480c34360284f18c074e6e0a587f5650db8a",
+    "v18/creator.mjs": "117c73980ff21f20a491d34df2926e21d82d8422629731e134a750e244775bdb",
+    "v18/storage.mjs": "d1f4082b4ef2edf7f36927ebdf453bf37b70108a6d626a64344688e4e0aa97f4",
+    "v18/archive.mjs": "5860de90f5b559cc3c3d39c361187b581ace6eff75a8af32198203acd43035d4",
+    "v18/app.mjs": "c43e347de3387a0889eeb993114711414c38dd0a216c7991981f569767d86d82",
+    "v18/auth-ui.mjs": "80cb5ace2bedc83351b7c4eab7cfce51255892c5bae99bf0b6a47988e8b31342",
+    "v18/admin.mjs": "161db62e52329ffa0b44f1d6d9643dce708e5484c798abe85693e64aee7854ec",
+    "v18/sw.js": "fe10b04d49c90fbf242d333841786e73fb2422efddd89e15a3eb0ca1cffea3e8",
+    "v18/offline.html": "dd32d3ffcbbc9c99a9aa0daffbadec3e93de607a90076cfa88a08a9e2b81d222",
+    "v18/offline-client.mjs": "dc00f4a3eff963202bac3dbcc729062b29956a2342252908bb11f4bc3d9e3837",
+    "v18/projects/germany/project.json": "e6ba43a55c0a09edbf256722f05e72009ee338a81608b71a7a952000c95d2c28",
+    "v18/projects/germany/index.html": "845cadb0ba4c472dbff3a6df40c1c5a908bf7367cff386eadafdfb6c3803d082"
+  }
+}
